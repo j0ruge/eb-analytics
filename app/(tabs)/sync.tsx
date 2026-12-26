@@ -21,7 +21,7 @@ import { SkeletonLoader } from "../../src/components/SkeletonLoader";
 import { ErrorRetry } from "../../src/components/ErrorRetry";
 import { PendingSubmissionRow } from "../../src/components/PendingSubmissionRow";
 import { SyncHistoryRow } from "../../src/components/SyncHistoryRow";
-import type { LessonWithDetails } from "../../src/types/lesson";
+import { LessonStatus, type LessonWithDetails } from "../../src/types/lesson";
 
 export default function SyncScreen() {
   const { theme } = useTheme();
@@ -38,13 +38,15 @@ export default function SyncScreen() {
   const [exporting, setExporting] = useState(false);
 
   const loadAll = useCallback(async () => {
+    if (authLoading) return;
     try {
       setError(false);
       setLoading(true);
-      const completed = await lessonService.getCompletedLessons();
-      const exported = await lessonService.getExportedLessons();
-      setCompletedCount(completed.length);
-      setExportedCount(exported.length);
+      const lessons = await lessonService.getAllLessonsWithDetails(user?.id ?? null);
+      const countByStatus = (status: LessonStatus) =>
+        lessons.filter((lesson) => lesson.status === status).length;
+      setCompletedCount(countByStatus(LessonStatus.COMPLETED));
+      setExportedCount(countByStatus(LessonStatus.EXPORTED));
 
       if (user?.id) {
         const lists = await syncService.listForSyncScreen(user.id);
@@ -60,7 +62,7 @@ export default function SyncScreen() {
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, [authLoading, user?.id]);
 
   // Re-load on focus and whenever the sync loop wraps up a batch.
   useFocusEffect(

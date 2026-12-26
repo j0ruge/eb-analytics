@@ -236,10 +236,29 @@ describe('lessonService', () => {
     it('SELECT query aliases lt.series_id as resolved_series_id', async () => {
       mockDb.getAllAsync.mockResolvedValue([]);
 
-      await lessonService.getAllLessonsWithDetails();
+      await lessonService.getAllLessonsWithDetails(null);
 
       const sql = (mockDb.getAllAsync as jest.Mock).mock.calls[0][0] as string;
       expect(sql).toMatch(/lt\.series_id\s+as\s+resolved_series_id/i);
+    });
+
+    // 006 FR-008
+    it('logged in: returns only own and anonymous lessons', async () => {
+      await lessonService.getAllLessonsWithDetails('user-1');
+
+      const [sql, params] = mockDb.getAllAsync.mock.calls[0];
+      expect(sql).toMatch(
+        /WHERE ld\.collector_user_id IS NULL OR ld\.collector_user_id = \?\s+ORDER BY/,
+      );
+      expect(params).toEqual(['user-1']);
+    });
+
+    it('logged out: returns every lesson on the device', async () => {
+      await lessonService.getAllLessonsWithDetails(null);
+
+      const [sql, params] = mockDb.getAllAsync.mock.calls[0];
+      expect(sql).not.toContain('WHERE');
+      expect(params).toEqual([]);
     });
   });
 });

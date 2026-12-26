@@ -154,14 +154,14 @@ export function buildCollection(row: LessonWithDetails): CollectionSubmission {
 // Internal: assemble the envelope. Exported for unit tests via
 // `__buildEnvelopeForTest` so the test does not have to stub expo-sharing.
 async function buildEnvelope(): Promise<ExportEnvelopeV2> {
-  const allLessons = await lessonService.getAllLessonsWithDetails();
+  const session = await authService.getSession();
+  const allLessons = await lessonService.getAllLessonsWithDetails(session?.user.id ?? null);
   const completed = allLessons.filter((l) => l.status === LessonStatus.COMPLETED);
 
   if (completed.length === 0) {
     throw new Error('Não há aulas finalizadas para exportar.');
   }
 
-  const session = await authService.getSession();
   const collector: CollectorInfo | null = session
     ? { user_id: session.user.id, display_name: session.user.display_name }
     : null;

@@ -208,15 +208,6 @@ export const lessonService = {
     await db.runAsync(query, params);
   },
 
-  async getCompletedLessons(): Promise<Lesson[]> {
-    const db = await getDatabase();
-    const results = await db.getAllAsync<Lesson>(
-      'SELECT * FROM lessons_data WHERE status = ?',
-      [LessonStatus.COMPLETED]
-    );
-    return normalizeLessons(results);
-  },
-
   /**
    * @deprecated since spec 005 — lessons stay COMPLETED after export.
    * Method kept for schema backwards compatibility and is no longer called from
@@ -233,15 +224,6 @@ export const lessonService = {
       `UPDATE lessons_data SET status = ? WHERE id IN (${placeholders})`,
       [LessonStatus.EXPORTED, ...lessonIds]
     );
-  },
-
-  async getExportedLessons(): Promise<Lesson[]> {
-    const db = await getDatabase();
-    const results = await db.getAllAsync<Lesson>(
-      'SELECT * FROM lessons_data WHERE status = ?',
-      [LessonStatus.EXPORTED]
-    );
-    return normalizeLessons(results);
   },
 
   async getByIdWithDetails(id: string): Promise<LessonWithDetails | null> {
@@ -286,7 +268,8 @@ export const lessonService = {
     return normalizeLessons(results);
   },
 
-  async getAllLessonsWithDetails(): Promise<LessonWithDetails[]> {
+  // 006 FR-008: with a collector, only own + anonymous lessons; null returns every lesson.
+  async getAllLessonsWithDetails(collectorUserId: string | null): Promise<LessonWithDetails[]> {
     const db = await getDatabase();
     const results = await db.getAllAsync<LessonWithDetails>(
       `SELECT
@@ -300,7 +283,9 @@ export const lessonService = {
        LEFT JOIN lesson_topics lt ON ld.lesson_topic_id = lt.id
        LEFT JOIN lesson_series ls ON lt.series_id = ls.id
        LEFT JOIN professors p ON ld.professor_id = p.id
-       ORDER BY ld.date DESC, ld.created_at DESC`
+       ${collectorUserId ? 'WHERE ld.collector_user_id IS NULL OR ld.collector_user_id = ?' : ''}
+       ORDER BY ld.date DESC, ld.created_at DESC`,
+      collectorUserId ? [collectorUserId] : []
     );
     return normalizeLessons(results);
   },

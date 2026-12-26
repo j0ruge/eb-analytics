@@ -412,6 +412,7 @@ describe('exportService v2 envelope', () => {
 
       const envelope = await exportService.__buildEnvelopeForTest();
       expect(envelope.collector).toBeNull();
+      expect(lessonService.getAllLessonsWithDetails).toHaveBeenCalledWith(null);
     });
 
     it('collector includes user_id and display_name when logged in', async () => {
@@ -433,6 +434,7 @@ describe('exportService v2 envelope', () => {
         user_id: 'user-uuid-1',
         display_name: 'Test User',
       });
+      expect(lessonService.getAllLessonsWithDetails).toHaveBeenCalledWith('user-uuid-1');
     });
   });
 });
