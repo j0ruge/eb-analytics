@@ -1,7 +1,7 @@
 import { LessonStatus, LessonWithDetails } from '../../src/types/lesson';
 import { SyncStatus } from '../../src/types/sync';
 
-import { exportService } from '../../src/services/exportService';
+import { buildCollection, exportService } from '../../src/services/exportService';
 import { lessonService } from '../../src/services/lessonService';
 import { authService } from '../../src/services/authService';
 import { __resetDeviceIdCache } from '../../src/services/deviceIdService';
@@ -399,6 +399,41 @@ describe('exportService v2 envelope', () => {
 
       const envelope = await exportService.__buildEnvelopeForTest();
       expect(envelope.collections[0].lesson_instance.date).toBe('not-a-date');
+    });
+  });
+
+  // ==================================================================
+  // Readable names: the file is read without the catalog
+  // ==================================================================
+  describe('readable names in the shared file', () => {
+    it('catalog lesson carries series code, topic title and professor name next to the ids', async () => {
+      (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([catalogLesson]);
+
+      const envelope = await exportService.__buildEnvelopeForTest();
+      expect(envelope.collections[0].lesson_instance).toMatchObject({
+        topic_id: 'topic-uuid',
+        topic_title_fallback: null,
+        series_code: 'Eb356',
+        topic_title: 'Inveja',
+        professor_name: 'Alex Tolomei',
+      });
+    });
+
+    it('free-text lesson carries the typed text', async () => {
+      (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([
+        { ...freeTextLesson, series_code: null, topic_title: null },
+      ]);
+
+      const envelope = await exportService.__buildEnvelopeForTest();
+      expect(envelope.collections[0].lesson_instance).toMatchObject({
+        series_code: 'Eb356',
+        topic_title: 'A Graça',
+        professor_name: 'Jefferson Pedro',
+      });
+    });
+
+    it('the body sent to the server does not change', () => {
+      expect(buildCollection(catalogLesson).lesson_instance).not.toHaveProperty('professor_name');
     });
   });
 

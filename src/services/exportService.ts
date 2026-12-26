@@ -26,6 +26,10 @@ interface LessonInstanceRef {
   topic_title_fallback: string | null;
   professor_id: string | null;
   professor_name_fallback: string | null;
+  // Shared file only (005 FR-009b); never sent to /sync/batch.
+  series_code?: string | null;
+  topic_title?: string | null;
+  professor_name?: string | null;
 }
 
 interface TimesBlock {
@@ -151,6 +155,20 @@ export function buildCollection(row: LessonWithDetails): CollectionSubmission {
   };
 }
 
+// Whoever reads the shared file has no catalog to resolve the ids.
+function buildFileCollection(row: LessonWithDetails): CollectionSubmission {
+  const collection = buildCollection(row);
+  return {
+    ...collection,
+    lesson_instance: {
+      ...collection.lesson_instance,
+      series_code: emptyToNull(row.series_code ?? row.series_name),
+      topic_title: emptyToNull(row.topic_title ?? row.lesson_title),
+      professor_name: emptyToNull(row.professor_name_resolved ?? row.professor_name),
+    },
+  };
+}
+
 // Internal: assemble the envelope. Exported for unit tests via
 // `__buildEnvelopeForTest` so the test does not have to stub expo-sharing.
 async function buildEnvelope(): Promise<ExportEnvelopeV2> {
@@ -174,7 +192,7 @@ async function buildEnvelope(): Promise<ExportEnvelopeV2> {
     },
     collector,
     exported_at: new Date().toISOString(),
-    collections: completed.map(buildCollection),
+    collections: completed.map(buildFileCollection),
   };
 
   return envelope;
