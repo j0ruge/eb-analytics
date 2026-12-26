@@ -4,7 +4,7 @@ Procedimento para espelhar o JSON consolidado de `EB-Insights.md` (Obsidian) na 
 
 ## Objetivo
 
-Manter a planilha atualizada com as coletas semanais (cada sábado é uma linha). As coletas originais ficam em `G:\My Drive\01-Pessoal\Backup\pc_casa\Documents\obsidian\01 Projects\EB-Insights.md`, frequentemente com **múltiplos coletores por sábado**, e precisam ser consolidadas antes de entrar na planilha.
+Manter a planilha atualizada com as coletas semanais (cada sábado é uma linha). As coletas originais ficam em `G:\My Drive\01-Pessoal\Backup\pc_casa\Documents\obsidian\01 Projects\eb-insights\EB-Insights.md`, frequentemente com **múltiplos coletores por sábado**, e precisam ser consolidadas antes de entrar na planilha.
 
 ## Planilha alvo
 
@@ -20,7 +20,7 @@ Manter a planilha atualizada com as coletas semanais (cada sábado é uma linha)
 | A | Série de lições | `Eb354`, `Eb355`, `Eb356` |
 | B | Tema da lição | texto livre |
 | C | Professor | nome completo (ex: `Alex Tolomei`, `Jefferson Pedro`) |
-| D | Data | `2026/mmm./DD` — mês abreviado em minúscula, com ponto (ex: `2026/mar./28`) |
+| D | Data | `2026/mmm./D` — mês abreviado em minúscula, com ponto, e dia sem zero à esquerda (ex: `2026/mar./28`, `2026/abr./4`) |
 | E | Hora Início | `HH:MM` sem "h" (ex: `10:07`) |
 | F | Pessoas no início | número inteiro |
 | G | Pessoas no meio | número inteiro |
@@ -34,7 +34,7 @@ Manter a planilha atualizada com as coletas semanais (cada sábado é uma linha)
 
 **Regra crítica**: o dono da planilha **não desconta o professor** das contagens de presença. Quando um coletor marca "c prof" e os outros não, a estratégia é:
 
-- Manter a contagem mais representativa (mediana de 3, média de 2, valor único).
+- Manter a contagem mais representativa (mediana de 3, média de 2, valor único). Vale também para os horários; em participantes distintos, fica o maior número.
 - Se há assimetria (um incluiu professor, outro não), sinalizar na coluna **Obs** com algo como `"Jeff contando com professor"` ou `"Contagem incluindo o professor"`.
 - **Nunca** modificar linhas já existentes na planilha — o dono já consolidou manualmente e pode ter informação extra que o MD não tem (caso documentado: fev/14 na planilha diverge do MD).
 
@@ -57,7 +57,7 @@ Solução: rodar de novo o fluxo interativo:
 node scripts/google-auth.js
 ```
 
-Isso abre o Chrome, pede novo consentimento e sobrescreve `.secrets/google-token.json`. Em ambiente Windows, o script força o caminho do Chrome (`C:\Program Files\Google\Chrome\Application\chrome.exe`) para evitar abrir no Brave ou Edge.
+Isso abre o Chrome, pede novo consentimento e sobrescreve `.secrets/google-token.json`. Em ambiente Windows, o script força o caminho do Chrome (`C:\Program Files\Google\Chrome\Application\chrome.exe`) para evitar abrir no Brave ou Edge. No WSL, usa o Chrome do Windows.
 
 ## Scripts disponíveis
 
@@ -67,26 +67,31 @@ Todos em `scripts/` no formato CommonJS (`.js`), rodados diretamente com `node`:
 |---|---|---|
 | `scripts/google-auth.js` | Fluxo OAuth inicial (browser interativo) | ✅ só grava em `.secrets/` |
 | `scripts/sheet-read.js` | Diagnóstico — lista abas e imprime primeiras 25 linhas de cada | ✅ read-only |
-| `scripts/sheet-sync.js` | Atualização da planilha. `--dry-run` (default) imprime; `--apply` escreve. | ⚠️ destrutivo com `--apply` |
+| `scripts/sheet-sync.js [notas.md]` | Lê as notas, consolida os sábados que faltam e imprime as linhas e os avisos. `--apply` escreve. | ⚠️ destrutivo com `--apply` |
+| `scripts/_notas.js` | Helper interno: consolidação das mensagens, testada em `tests/unit/notas.test.ts` | (não rodar direto) |
 | `scripts/_google-auth-helper.js` | Helper interno — exporta `authClient()` | (não rodar direto) |
 
 ## Fluxo recorrente — adicionar novas semanas
 
-1. **Coletar** os dados da(s) nova(s) semana(s) no MD `EB-Insights.md` do Obsidian (múltiplos coletores idealmente).
-2. **Verificar estado atual da planilha**:
-   ```bash
-   node scripts/sheet-read.js
+1. **Colar** as mensagens do WhatsApp no `EB-Insights.md`, uma seção por sábado e um bloco por coletor. Copiar o modelo inteiro, sem limpar o texto:
+   ````markdown
+   ## 2026/Ago/08
+
+   ### Paulo Amaral
+
    ```
-   Anotar: quais datas já estão preenchidas? Quais linhas estão vazias (semi-preenchidas com apenas Série+Data)? Qual é a próxima linha livre?
-3. **Consolidar** as contagens do MD seguindo o estilo do dono (acima). Tomar cuidado especial com coletores que marcam "c prof" vs os que não marcam.
-4. **Editar `scripts/sheet-sync.js`** — adicionar as novas linhas ao array `UPDATES`. Dois tipos:
-   - **Preenchimento parcial** de linha semi-existente: `{ range: "'dados'!B<N>:L<N>", values: [[tema, prof, "", horaIni, f, g, h, dist, horaFim, clima, obs]] }`. Note o `""` na posição de D (data) — a data já está preenchida.
-   - **Linha nova no final**: `{ range: "'dados'!A<N>:L<N>", values: [[serie, tema, prof, data, horaIni, f, g, h, dist, horaFim, clima, obs]] }`.
-5. **Dry-run**:
+   Série de lições : Eb356
+   ...
+   ```
+   ````
+2. **Dry-run**:
    ```bash
    node scripts/sheet-sync.js
    ```
-   Revisar o payload impresso. Confirmar formato de data, contagens, obs. **Importante**: confirmar com o usuário antes do próximo passo.
+   O script lê a planilha e as notas, e monta só os sábados que ainda não estão lá. O `G:` funciona também no WSL.
+3. **Conferir** as linhas e a lista "Confira antes de gravar": divergência de 5 pessoas ou mais, campo ilegível, horário de fim antes do início, código de série que diverge ou volta atrás, professor novo, mensagem no sábado errado.
+4. **Corrigir** nas notas, nunca no script, e repetir o dry-run.
+5. **Confirmar** com o usuário antes do próximo passo.
 6. **Aplicar**:
    ```bash
    node scripts/sheet-sync.js --apply
@@ -97,11 +102,8 @@ Todos em `scripts/` no formato CommonJS (`.js`), rodados diretamente com `node`:
    node scripts/sheet-read.js
    ```
    Conferir que as novas linhas aparecem corretamente e que as antigas ficaram intactas.
-8. **Commit**:
-   ```
-   chore(scripts): sync week 2026-mm-dd to sheet
-   ```
-   Lembrete: `.secrets/` está no `.gitignore`, mas revise `git status` antes para ter certeza.
+
+Não há commit por semana: os dados ficam nas notas e na planilha.
 
 ## Troubleshooting
 
@@ -110,7 +112,7 @@ Todos em `scripts/` no formato CommonJS (`.js`), rodados diretamente com `node`:
 | `invalid_grant` / `401` | Token expirado ou revogado | Rodar `node scripts/google-auth.js` novamente |
 | `403 insufficient_scope` | Token foi gerado com escopo só-leitura | Apagar `.secrets/google-token.json` e rodar `google-auth.js` (tem scope correto) |
 | `ENOENT google-client.json` | `.secrets/` foi apagado | Recriar a partir do OAuth client JSON original no GCP Console |
-| Script aborta: "faixa já preenchida" | Alguém editou a planilha entre o dry-run e o apply | Rodar `sheet-read.js` de novo, revisar, atualizar `UPDATES` |
+| Script aborta: "faixa já preenchida" | Alguém editou a planilha entre o dry-run e o apply | Repetir o dry-run e revisar |
 | Navegador errado abre no OAuth (Brave/Edge) | Chrome não encontrado | Verificar `scripts/google-auth.js` → função `openBrowser()`; ajustar caminho do Chrome |
 | Data aparece como número na planilha | `valueInputOption` errado | Garantir `valueInputOption: 'USER_ENTERED'` no `batchUpdate` |
 
