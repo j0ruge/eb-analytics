@@ -12,9 +12,8 @@ if (explicitTestUrl) {
   process.env.DATABASE_URL = explicitTestUrl;
 } else {
   const url = process.env.DATABASE_URL ?? '';
-  const looksLikeTestDb =
-    /localhost|127\.0\.0\.1|@db:/.test(url) && /_test(\b|$)/.test(url);
-  if (!url || !looksLikeTestDb) {
+  const db = URL.canParse(url) ? new URL(url) : null;
+  if (!db || !['localhost', '127.0.0.1', 'db'].includes(db.hostname) || !db.pathname.endsWith('_test')) {
     throw new Error(
       'Refusing to run tests: set TEST_DATABASE_URL (preferred) or a DATABASE_URL ' +
         'pointing at a local test database (contains localhost/127.0.0.1 and a ' +
