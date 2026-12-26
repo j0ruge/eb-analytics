@@ -41,7 +41,12 @@ function openBrowser(targetUrl) {
   } else if (platform === 'darwin') {
     spawn('open', ['-a', 'Google Chrome', targetUrl], { detached: true, stdio: 'ignore' }).unref();
   } else {
-    spawn('google-chrome', [targetUrl], { detached: true, stdio: 'ignore' }).unref();
+    // WSL has no google-chrome: use the Windows one. Without the error handler a
+    // missing browser kills the server that waits for the manual link.
+    const wslChrome = '/mnt/c/Program Files/Google/Chrome/Application/chrome.exe';
+    spawn(fs.existsSync(wslChrome) ? wslChrome : 'google-chrome', [targetUrl], { detached: true, stdio: 'ignore' })
+      .on('error', () => {})
+      .unref();
   }
 }
 
@@ -91,6 +96,8 @@ async function main() {
   fs.writeFileSync(TOKEN_PATH, JSON.stringify(tokens, null, 2));
   console.log(`\nTokens salvos em: ${TOKEN_PATH}`);
   console.log('Refresh token presente:', Boolean(tokens.refresh_token));
+  // Chrome keeps an unused preconnection open, and server.close() waits for it.
+  server.closeAllConnections();
 }
 
 main().catch((err) => {
