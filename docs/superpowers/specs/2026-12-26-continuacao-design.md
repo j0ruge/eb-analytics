@@ -87,12 +87,12 @@ Sem notas até agora: 18/abr, 02/mai e de 08/ago a 26/dez.
 
 ### Docker (2026-12-26)
 
-- A migration `0002` usava `createdAt`, que `LessonTopic` e `Professor` não têm: o servidor não subia
-  em nenhum banco novo desde `87b346c`. Agora usa `updatedAt`. Conferida com banco vazio e com
-  registros pendentes duplicados.
+- A migration `0002` limpava duplicados ordenando por `createdAt`, que as tabelas não têm: o servidor
+  não subia em nenhum banco novo desde `87b346c`. Voltou à versão original, só com os dois índices.
+  Nenhum banco precisava da limpeza, porque o servidor nunca foi publicado.
 - `./dev-up.sh --no-expo` sobe banco e servidor do zero. Cadastro, login, envio de aula e média foram
   conferidos no container.
-- Testes do servidor: 86 de 86, no banco `eb_insights_test`. A trava de `server/test/helpers/setup.ts`
+- Testes do servidor: 93 de 93, no banco `eb_insights_test`. A trava de `server/test/helpers/setup.ts`
   aceitava o banco de desenvolvimento, que os testes apagam. Agora recusa.
 - Ligar o Docker sem reiniciar o WSL: `sudo sh -c 'setsid -f dockerd >/var/log/dockerd.log 2>&1'`.
   O systemd já está configurado em `/etc/wsl.conf`: depois do próximo reinício do WSL, liga sozinho.
