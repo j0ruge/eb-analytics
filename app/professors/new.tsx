@@ -48,11 +48,6 @@ export default function NewProfessorScreen() {
       return;
     }
 
-    if (!cpf.trim()) {
-      Alert.alert("Erro", "CPF é obrigatório");
-      return;
-    }
-
     setLoading(true);
     try {
       await professorService.createProfessor({
@@ -95,7 +90,7 @@ export default function NewProfessorScreen() {
 
         <View style={styles.labelRow}>
           <Ionicons name="card-outline" size={16} color={theme.colors.textSecondary} />
-          <Text style={styles.label}>CPF *</Text>
+          <Text style={styles.label}>CPF (recomendado, evita cadastro repetido)</Text>
         </View>
         <TextInput
           style={styles.input}
