@@ -1,6 +1,6 @@
 # Continuação do EB Insights: design
 
-**Status:** script das notas pronto; 14 semanas (25/abr a 1º/ago) gravadas na planilha em 2026-12-26
+**Status:** o app volta ao escopo (dono, 2026-12-26: "o app será usado quando ajustarmos ele"); script das notas pronto; 14 semanas (25/abr a 1º/ago) gravadas na planilha em 2026-12-26
 **Princípios do plano:** KISS e YAGNI
 **Fora:** Jira. Issues do GitHub só se ajudarem.
 
@@ -49,11 +49,11 @@ servidor sem erros de tipo e com testes não executados por falta de Postgres.
 |---|---|---|---|---|
 | P1 | Como o app é usado de verdade: celular compartilhado? servidor no ar? | nenhuma | descobrir antes de decidir o escopo | A coleta é feita no WhatsApp e enviada ao dono, que copia para o Obsidian e depois para a planilha. Há semanas sem registrar. |
 | P7 | Os coletores continuam no WhatsApp ou passam a usar o app? | P1 | continuar no WhatsApp e automatizar o caminho até a planilha | **Continuar no WhatsApp; "pode montar o script" (2026-12-26)** |
-| P2 | Quem está logado exporta só as próprias aulas e as anônimas, ou todas? | P1 | próprias + anônimas, igual à Home | fora: ninguém usa o app logado |
-| P3 | O dashboard segue o filtro da Home? A 009 se contradiz (FR-023 diz só as próprias; EC-005 diz igual à Home) | P1 | igual à Home | fora, idem |
-| P4 | Os valores sugeridos na nova aula vêm da última aula do aparelho ou da última do coletor? | P1 | manter a do aparelho: a classe é a mesma | fora, idem |
-| P5 | Sessão expirada desloga sozinha? | P1 | sim, sem apagar aulas | fora, idem |
-| P6 | O `/impeccable` cobre só as telas tocadas ou o app todo? | escopo final | só as telas tocadas | fora: nenhuma tela será tocada |
+| P2 | Quem está logado exporta só as próprias aulas e as anônimas, ou todas? | P1 | próprias + anônimas, igual à Home | **reaberta (2026-12-26):** o app será usado depois dos ajustes |
+| P3 | O dashboard segue o filtro da Home? A 009 se contradiz (FR-023 diz só as próprias; EC-005 diz igual à Home) | P1 | igual à Home | **reaberta**, idem |
+| P4 | Os valores sugeridos na nova aula vêm da última aula do aparelho ou da última do coletor? | P1 | manter a do aparelho: a classe é a mesma | **reaberta**, idem |
+| P5 | Sessão expirada desloga sozinha? | P1 | sim, sem apagar aulas | **reaberta**, idem |
+| P6 | O `/impeccable` cobre só as telas tocadas ou o app todo? | escopo final | só as telas tocadas | **reaberta**, idem |
 
 ## Feito: ler as notas no `sheet-sync.js`
 
@@ -86,7 +86,11 @@ Sem notas até agora: 18/abr, 02/mai e de 08/ago a 26/dez.
 - Removido `src/services/.seriesService.ts.44X77X`, vazio.
 
 Não verificado: `docker build` e os testes do servidor, porque o serviço do Docker está parado.
-Para rodar: `sudo service docker start`.
+Para ligar o Docker no WSL (o Ubuntu só o inicia pelo systemd, que está desligado):
+
+1. `sudo apt install -y docker-buildx`
+2. `printf '\n[boot]\nsystemd=true\n' | sudo tee -a /etc/wsl.conf`
+3. No PowerShell: `wsl --shutdown`, e abrir o Ubuntu de novo.
 
 ## Ledger do graphify
 
