@@ -269,11 +269,17 @@ DATABASE_URL=... JWT_SECRET=dev-secret npm run dev   # tsx watch
 Unit + integration + property tests (Vitest + fast-check):
 
 ```bash
-DATABASE_URL=postgresql://eb:eb@localhost:5432/eb_insights npm test
+# Once: the tests TRUNCATE every table, so they need their own database.
+docker compose exec db createdb -U eb eb_insights_test
+
+export TEST_DATABASE_URL=postgresql://eb:eb@localhost:5432/eb_insights_test
+DATABASE_URL=$TEST_DATABASE_URL npx prisma migrate deploy   # again after each new migration
+npm test
 ```
 
-The test helper in `test/helpers/buildTestApp.ts` provisions a Fastify instance
-against the same Postgres configured by `DATABASE_URL`. Tests run serially
+Use the user and password from your `.env`. Without `TEST_DATABASE_URL`, the tests
+refuse a `DATABASE_URL` whose name lacks the `_test` suffix. The test helper in `test/helpers/buildTestApp.ts` provisions a Fastify
+instance against that database. Tests run serially
 (`fileParallelism: false`) so they can share a single DB without racing on
 `TRUNCATE`.
 
