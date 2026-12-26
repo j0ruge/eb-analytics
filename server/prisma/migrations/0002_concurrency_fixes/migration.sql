@@ -11,7 +11,7 @@
 -- We only touch isPending=true rows — coordinator-curated rows are left
 -- alone.
 
--- Collapse duplicate pending LessonTopic rows: keep the oldest by createdAt,
+-- Collapse duplicate pending LessonTopic rows: keep the oldest by updatedAt,
 -- point LessonInstance.topicId at the survivor, delete the duplicates.
 WITH ranked AS (
   SELECT
@@ -20,11 +20,11 @@ WITH ranked AS (
     "title",
     ROW_NUMBER() OVER (
       PARTITION BY "seriesId", "title"
-      ORDER BY "createdAt" ASC, id ASC
+      ORDER BY "updatedAt" ASC, id ASC
     ) AS rn,
     FIRST_VALUE(id) OVER (
       PARTITION BY "seriesId", "title"
-      ORDER BY "createdAt" ASC, id ASC
+      ORDER BY "updatedAt" ASC, id ASC
     ) AS keeper_id
   FROM "LessonTopic"
   WHERE "isPending" = true
@@ -46,7 +46,7 @@ DELETE FROM "LessonTopic"
        id,
        ROW_NUMBER() OVER (
          PARTITION BY "seriesId", "title"
-         ORDER BY "createdAt" ASC, id ASC
+         ORDER BY "updatedAt" ASC, id ASC
        ) AS rn
      FROM "LessonTopic"
      WHERE "isPending" = true
@@ -61,11 +61,11 @@ WITH ranked AS (
     "name",
     ROW_NUMBER() OVER (
       PARTITION BY "name"
-      ORDER BY "createdAt" ASC, id ASC
+      ORDER BY "updatedAt" ASC, id ASC
     ) AS rn,
     FIRST_VALUE(id) OVER (
       PARTITION BY "name"
-      ORDER BY "createdAt" ASC, id ASC
+      ORDER BY "updatedAt" ASC, id ASC
     ) AS keeper_id
   FROM "Professor"
   WHERE "isPending" = true
@@ -87,7 +87,7 @@ DELETE FROM "Professor"
        id,
        ROW_NUMBER() OVER (
          PARTITION BY "name"
-         ORDER BY "createdAt" ASC, id ASC
+         ORDER BY "updatedAt" ASC, id ASC
        ) AS rn
      FROM "Professor"
      WHERE "isPending" = true
