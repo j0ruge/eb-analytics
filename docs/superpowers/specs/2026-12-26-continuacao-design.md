@@ -85,12 +85,18 @@ Sem notas até agora: 18/abr, 02/mai e de 08/ago a 26/dez.
   assim como os demais passos do Dockerfile (`prisma generate`, `tsc`, `npm ci --omit=dev`).
 - Removido `src/services/.seriesService.ts.44X77X`, vazio.
 
-Não verificado: `docker build` e os testes do servidor, porque o serviço do Docker está parado.
-Para ligar o Docker no WSL (o Ubuntu só o inicia pelo systemd, que está desligado):
+### Docker (2026-12-26)
 
-1. `sudo apt install -y docker-buildx`
-2. `printf '\n[boot]\nsystemd=true\n' | sudo tee -a /etc/wsl.conf`
-3. No PowerShell: `wsl --shutdown`, e abrir o Ubuntu de novo.
+- A migration `0002` usava `createdAt`, que `LessonTopic` e `Professor` não têm: o servidor não subia
+  em nenhum banco novo desde `87b346c`. Agora usa `updatedAt`. Conferida com banco vazio e com
+  registros pendentes duplicados.
+- `./dev-up.sh --no-expo` sobe banco e servidor do zero. Cadastro, login, envio de aula e média foram
+  conferidos no container.
+- Testes do servidor: 86 de 86, no banco `eb_insights_test`. A trava de `server/test/helpers/setup.ts`
+  aceitava o banco de desenvolvimento, que os testes apagam. Agora recusa.
+- Ligar o Docker sem reiniciar o WSL: `sudo sh -c 'setsid -f dockerd >/var/log/dockerd.log 2>&1'`.
+  O systemd já está configurado em `/etc/wsl.conf`: depois do próximo reinício do WSL, liga sozinho.
+- Não verificado: o app falando com este servidor.
 
 ## Ledger do graphify
 
