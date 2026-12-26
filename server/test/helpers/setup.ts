@@ -6,14 +6,14 @@ import 'dotenv/config';
 // If dotenv loaded a prod DATABASE_URL (common when `.env` gets reused between
 // envs), we must never wipe it. Require either (a) a TEST_DATABASE_URL set
 // explicitly, which we prefer over DATABASE_URL, or (b) a DATABASE_URL that
-// clearly looks like a test DB (`eb_insights_test`, `localhost`, `127.0.0.1`).
+// is local and has a `_test` suffix. The dev DB (`eb_insights`) must not pass.
 const explicitTestUrl = process.env.TEST_DATABASE_URL;
 if (explicitTestUrl) {
   process.env.DATABASE_URL = explicitTestUrl;
 } else {
   const url = process.env.DATABASE_URL ?? '';
   const looksLikeTestDb =
-    /localhost|127\.0\.0\.1|@db:/.test(url) && /_test(\b|$)|eb_insights(\b|$)/.test(url);
+    /localhost|127\.0\.0\.1|@db:/.test(url) && /_test(\b|$)/.test(url);
   if (!url || !looksLikeTestDb) {
     throw new Error(
       'Refusing to run tests: set TEST_DATABASE_URL (preferred) or a DATABASE_URL ' +
