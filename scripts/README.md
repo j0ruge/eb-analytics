@@ -11,7 +11,8 @@ Esses scripts espelham os dados de coleta semanal do Obsidian (`EB-Insights.md`)
 | `google-auth.js` | `node scripts/google-auth.js` | Fluxo OAuth interativo — abre o Chrome, pede consentimento, salva tokens em `.secrets/google-token.json` | ✅ Só grava em `.secrets/` |
 | `_google-auth-helper.js` | *(não rodar diretamente)* | Helper interno — exporta `authClient()` com OAuth2 autenticado para os outros scripts | — |
 | `sheet-read.js` | `node scripts/sheet-read.js` | Diagnóstico — lista abas da planilha e imprime as primeiras 25 linhas de cada | ✅ Read-only |
-| `sheet-sync.js` | `node scripts/sheet-sync.js` | Atualiza a planilha. Sem flags = dry-run (imprime o que faria). Com `--apply` = escreve de fato | ⚠️ Destrutivo com `--apply` |
+| `_notas.js` | *(não rodar diretamente)* | Helper interno — consolida as mensagens do WhatsApp em linhas da planilha | — |
+| `sheet-sync.js` | `node scripts/sheet-sync.js [notas.md]` | Lê o `EB-Insights.md` e monta os sábados que faltam na planilha. Sem flags = dry-run (imprime linhas e avisos). Com `--apply` = escreve de fato | ⚠️ Destrutivo com `--apply` |
 
 **Pré-requisitos**: `.secrets/google-client.json` (OAuth Desktop client do projeto GCP `gabiclaw-488717`) e `.secrets/google-token.json` (gerado pelo `google-auth.js`). Ambos são git-ignored.
 
