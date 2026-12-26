@@ -1,4 +1,5 @@
-// Turns the WhatsApp messages pasted in EB-Insights.md into rows for the `dados` tab.
+// Turns the WhatsApp messages pasted in EB-Insights.md, and the files exported by the app,
+// into rows for the `dados` tab.
 // Pure function, used by sheet-sync.js. Rules: .claude/rules/google-sheets-sync.md
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -54,6 +55,49 @@ function lerMensagens(secao) {
     }
   }
   return mensagens.filter((m) => CAMPOS.some(([chave]) => m[chave]));
+}
+
+// Lessons from the app's export files, as if each one were a WhatsApp message.
+function lerExportacoes(exportacoes, avisar) {
+  const aulas = new Map();
+  for (const { collector, collections } of exportacoes) {
+    if (!Array.isArray(collections)) throw new Error('O JSON não é um arquivo exportado pelo app');
+    const coletor = collector?.display_name || 'sem nome';
+    for (const aula of collections) {
+      // Every export carries the whole history, so a lesson can come twice: keep the newest.
+      const outra = aulas.get(aula.id);
+      if (!outra || aula.client_updated_at > outra.aula.client_updated_at) aulas.set(aula.id, { aula, coletor });
+    }
+  }
+
+  const lidas = [];
+  for (const { aula, coletor } of aulas.values()) {
+    const { date, series_code, topic_title, professor_name } = aula.lesson_instance;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      avisar(`aula ignorada no arquivo de ${coletor}, data inválida: "${date}"`);
+      continue;
+    }
+    // The app starts every count at 0, so 0 means the collector did not fill it.
+    const contagem = (n) => (n ? `${n}${aula.attendance.includes_professor ? ' com professor' : ''}` : '');
+    lidas.push([
+      date,
+      {
+        coletor,
+        serie: series_code,
+        tema: topic_title,
+        professor: professor_name,
+        horaIni: aula.times.real_start,
+        ini: contagem(aula.attendance.start),
+        meio: contagem(aula.attendance.mid),
+        fim: contagem(aula.attendance.end),
+        dist: aula.unique_participants ? String(aula.unique_participants) : '',
+        horaFim: aula.times.real_end,
+        clima: aula.weather,
+        extras: aula.notes ? [aula.notes.replace(/\s*\n\s*/g, ' ')] : [],
+      },
+    ]);
+  }
+  return lidas;
 }
 
 function mediana(valores) {
@@ -155,10 +199,11 @@ function consolidar(chave, mensagens, professores, avisar) {
   }
 
   const participantes = validos(ler('dist', lerContagem));
+  const licao = { serie: series[0] || '', tema: semGrito(maisLongo(textos('tema'))), professor };
+  const faltam = [['serie', 'série'], ['tema', 'tema'], ['professor', 'professor']].filter(([campo]) => !licao[campo]);
+  if (faltam.length > 0) avisar(`sem ${faltam.map(([, nome]) => nome).join(', ')}`);
   return {
-    serie: series[0] || '',
-    tema: semGrito(maisLongo(textos('tema'))),
-    professor,
+    ...licao,
     data: dataDaPlanilha(chave),
     horaIni: formatarHora(mediana(validos(inicios))),
     ...presenca,
@@ -169,9 +214,9 @@ function consolidar(chave, mensagens, professores, avisar) {
   };
 }
 
-// `planilha`: the A:L values of the tab, header included.
+// `planilha`: the A:L values of the tab, header included. `exportacoes`: parsed export files.
 // Returns only the Saturdays that are not there yet; filled rows are never touched.
-function montarLinhas(notas, planilha) {
+function montarLinhas(notas, planilha, exportacoes = []) {
   const avisos = [];
   const linhaPorData = new Map();
   planilha.forEach((linha, i) => {
@@ -189,6 +234,9 @@ function montarLinhas(notas, planilha) {
     const chave = chaveDaData(titulo);
     if (chave) semanas.set(chave, [...(semanas.get(chave) || []), ...lerMensagens(secao)]);
     else if (/\d/.test(titulo)) avisos.push(`título ignorado, use AAAA/Mês/DD: "${titulo}"`);
+  }
+  for (const [chave, mensagem] of lerExportacoes(exportacoes, (texto) => avisos.push(texto))) {
+    semanas.set(chave, [...(semanas.get(chave) || []), mensagem]);
   }
 
   const linhas = [];

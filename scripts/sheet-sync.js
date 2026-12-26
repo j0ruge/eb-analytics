@@ -1,7 +1,8 @@
-// Sync weekly collections from EB-Insights.md to the eb_insights Google Sheet.
+// Sync weekly collections from EB-Insights.md, and from the files exported by the app,
+// to the eb_insights Google Sheet.
 // Usage:
-//   node scripts/sheet-sync.js [notes.md]             # dry-run (default) — prints rows and warnings
-//   node scripts/sheet-sync.js [notes.md] --apply     # writes to the sheet
+//   node scripts/sheet-sync.js [notes.md] [EBD_Export_*.json ...]            # dry-run (default)
+//   node scripts/sheet-sync.js [notes.md] [EBD_Export_*.json ...] --apply    # writes to the sheet
 //
 // Only Saturdays that are not in the sheet yet are written. To fix a value,
 // edit the notes and run it again.
@@ -22,7 +23,7 @@ const SHEET = 'dados';
 const NOTES =
   'G:\\My Drive\\01-Pessoal\\Backup\\pc_casa\\Documents\\obsidian\\01 Projects\\eb-insights\\EB-Insights.md';
 
-function readNotes(file) {
+function readText(file) {
   // WSL does not mount G:, so a Windows path is read through PowerShell.
   if (process.platform === 'linux' && /^[a-z]:\\/i.test(file)) {
     const literal = file.replace(/'/g, "''");
@@ -121,9 +122,12 @@ async function main() {
   const auth = authClient();
   const sheets = google.sheets({ version: 'v4', auth });
 
-  const notes = readNotes(process.argv.slice(2).find((arg) => !arg.startsWith('--')) || NOTES);
+  const files = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
+  const isExport = (file) => /\.json$/i.test(file);
+  const notes = readText(files.find((file) => !isExport(file)) || NOTES);
+  const exports = files.filter(isExport).map((file) => JSON.parse(readText(file)));
   const [current] = await readRanges(sheets, [`'${SHEET}'!A:L`]);
-  const { linhas, avisos } = montarLinhas(notes, current.values || []);
+  const { linhas, avisos } = montarLinhas(notes, current.values || [], exports);
 
   if (avisos.length > 0) {
     console.log('\nConfira antes de gravar:');
