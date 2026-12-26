@@ -78,6 +78,16 @@ Gravado em 2026-12-26, com aprovação do dono: linhas 14 a 27. Nas notas, 11/ab
 de Eb356 para Eb355; a linha 13 (11/abr) da planilha também, a pedido do dono.
 Sem notas até agora: 18/abr, 02/mai e de 08/ago a 26/dez.
 
+## Feito: repositório são no WSL/Linux
+
+- F1: `.gitattributes` com LF em tudo; os 366 arquivos convertidos tinham conteúdo idêntico ao do índice.
+- F2: os dois `package-lock.json` versionados. Num clone limpo, `npm ci` falha na `main` e passa aqui,
+  assim como os demais passos do Dockerfile (`prisma generate`, `tsc`, `npm ci --omit=dev`).
+- Removido `src/services/.seriesService.ts.44X77X`, vazio.
+
+Não verificado: `docker build` e os testes do servidor, porque o serviço do Docker está parado.
+Para rodar: `sudo service docker start`.
+
 ## Ledger do graphify
 
 Grafo só com AST, sem API: `graphify update .` (0.9.55), 855 nós, 2044 arestas, 191 arquivos.

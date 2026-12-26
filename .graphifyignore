@@ -1,0 +1,19 @@
+# Escopo do grafo: só código do app e do servidor
+.agent/
+.agents/
+.alpackages/
+.claude/
+.cursor/
+.gemini/
+.github/
+.playwright-mcp/
+.snapshots/
+.specify/
+.expo/
+assets/
+docs/
+specs/
+test-results/
+server/src/generated/
+*.md
+*.json
