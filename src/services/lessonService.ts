@@ -186,7 +186,18 @@ export const lessonService = {
     // pool on Android, which can crash under rapid concurrent queries.
     // Note: `status` is NOT skipped — it must pass through for handleComplete().
     // id and created_at are immutable; collector_user_id is set-once at creation (spec 006 FR-006)
-    const SKIP_FIELDS = new Set(['id', 'created_at', 'collector_user_id']);
+    // sync_* belong to syncService: an autosave holding an older copy of the lesson
+    // would put a lesson the server already answered back to "not sent".
+    const SKIP_FIELDS = new Set([
+      'id',
+      'created_at',
+      'collector_user_id',
+      'sync_status',
+      'sync_error',
+      'sync_attempt_count',
+      'sync_next_attempt_at',
+      'synced_at',
+    ]);
     const entries = Object.entries(withTimestamp).filter(
       ([key]) => !SKIP_FIELDS.has(key),
     );
