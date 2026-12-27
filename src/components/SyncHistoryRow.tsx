@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../hooks/useTheme';
 import { Theme } from '../theme';
 import type { LessonWithDetails } from '../types/lesson';
+import { formatSuggestedDate } from '../utils/date';
 
 interface SyncHistoryRowProps {
   lesson: LessonWithDetails;
@@ -33,8 +34,8 @@ export function SyncHistoryRow({ lesson }: SyncHistoryRowProps) {
           {title}
         </Text>
         <Text style={styles.subtitle}>
-          {lesson.date}
-          {professor ? ` — ${professor}` : ''}
+          {formatSuggestedDate(lesson.date)}
+          {professor ? ` · ${professor}` : ''}
         </Text>
       </View>
       <Text style={styles.status}>Enviado</Text>
@@ -48,7 +49,6 @@ const createStyles = (theme: Theme) =>
       flexDirection: 'row',
       alignItems: 'center',
       paddingVertical: theme.spacing.sm,
-      paddingHorizontal: theme.spacing.md,
       gap: theme.spacing.sm,
     },
     body: {
@@ -66,6 +66,5 @@ const createStyles = (theme: Theme) =>
     status: {
       ...theme.typography.caption,
       color: theme.colors.textSecondary,
-      fontStyle: 'italic',
     },
   });

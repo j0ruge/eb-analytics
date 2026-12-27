@@ -56,6 +56,7 @@ const createStyles = (theme: Theme) =>
     retryButton: {
       flexDirection: "row",
       alignItems: "center",
+      minHeight: theme.spacing.xxl,
       backgroundColor: theme.colors.primary,
       paddingHorizontal: theme.spacing.lg,
       paddingVertical: theme.spacing.sm,

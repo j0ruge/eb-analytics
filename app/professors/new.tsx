@@ -75,7 +75,7 @@ export default function NewProfessorScreen() {
     >
       <View style={styles.form}>
         <View style={styles.labelRow}>
-          <Ionicons name="person-outline" size={16} color={theme.colors.textSecondary} />
+          <Ionicons name="person-outline" size={16} color={theme.colors.text} />
           <Text style={styles.label}>Nome Completo *</Text>
         </View>
         <TextInput
@@ -89,7 +89,7 @@ export default function NewProfessorScreen() {
         />
 
         <View style={styles.labelRow}>
-          <Ionicons name="card-outline" size={16} color={theme.colors.textSecondary} />
+          <Ionicons name="card-outline" size={16} color={theme.colors.text} />
           <Text style={styles.label}>CPF (recomendado, evita cadastro repetido)</Text>
         </View>
         <TextInput
@@ -120,7 +120,7 @@ export default function NewProfessorScreen() {
 const createStyles = (theme: Theme) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.surface,
   },
   form: {
     padding: theme.spacing.md,
@@ -134,10 +134,10 @@ const createStyles = (theme: Theme) => StyleSheet.create({
   },
   label: {
     ...theme.typography.label,
-    color: theme.colors.textSecondary,
+    color: theme.colors.text,
   },
   input: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.background,
     borderRadius: theme.borderRadius.md,
     padding: theme.spacing.md,
     ...theme.typography.body,
@@ -153,7 +153,7 @@ const createStyles = (theme: Theme) => StyleSheet.create({
     marginTop: theme.spacing.xl,
   },
   buttonDisabled: {
-    backgroundColor: theme.colors.textSecondary,
+    opacity: 0.6,
   },
   buttonText: {
     ...theme.typography.body,

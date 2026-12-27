@@ -356,6 +356,44 @@ export default function LessonDetailScreen() {
         </View>
       </View>
 
+      {/* Spec 008 FR-013 — REJECTED banner, no re-send affordance. */}
+      {lesson.sync_status === SyncStatus.REJECTED && (
+        <View style={styles.rejectedBanner}>
+          <Ionicons
+            name="alert-circle"
+            size={24}
+            color={theme.colors.background}
+            accessible={false}
+          />
+          <View style={styles.rejectedBannerText}>
+            <Text style={styles.rejectedBannerTitle}>
+              Rejeitada pelo servidor
+            </Text>
+            <Text style={styles.rejectedBannerBody}>
+              {lesson.sync_error ?? "Fale com o coordenador."}
+            </Text>
+          </View>
+        </View>
+      )}
+
+      {/* QUEUED / SENDING indicator — read-only status cue. */}
+      {(lesson.sync_status === SyncStatus.QUEUED ||
+        lesson.sync_status === SyncStatus.SENDING) && (
+        <View style={styles.syncingBanner}>
+          <Ionicons
+            name="cloud-outline"
+            size={18}
+            color={theme.colors.textSecondary}
+            accessible={false}
+          />
+          <Text style={styles.syncingBannerText}>
+            {lesson.sync_status === SyncStatus.SENDING
+              ? "Enviando..."
+              : "Na fila para envio"}
+          </Text>
+        </View>
+      )}
+
       <View style={styles.card}>
         <View style={styles.sectionHeader}>
           <Ionicons name="book-outline" size={18} color={theme.colors.text} />
@@ -411,7 +449,7 @@ export default function LessonDetailScreen() {
       <View style={styles.card}>
         <View style={styles.sectionHeader}>
           <Ionicons name="people-outline" size={18} color={theme.colors.text} />
-          <Text style={styles.sectionTitle}>Frequência (Attendance)</Text>
+          <Text style={styles.sectionTitle}>Frequência</Text>
         </View>
         <CounterStepper
           label="Início da Aula"
@@ -477,7 +515,7 @@ export default function LessonDetailScreen() {
             onValueChange={(next) => updateField("includes_professor", next)}
             disabled={isReadOnly}
             trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
-            thumbColor={theme.colors.surface}
+            thumbColor={theme.colors.switchThumb}
             accessibilityRole="switch"
             accessibilityLabel="Contei o professor nestas contagens"
           />
@@ -492,7 +530,7 @@ export default function LessonDetailScreen() {
         <Text style={styles.inputLabel}>Clima</Text>
         <TextInput
           style={styles.textInput}
-          placeholder="Ex: Ensolarado 28°C"
+          placeholder={isReadOnly ? "Não informado" : "Ex: Ensolarado 28°C"}
           placeholderTextColor={theme.colors.textSecondary}
           value={lesson.weather ?? ""}
           onChangeText={(text) => updateField("weather", text.length > 0 ? text : null)}
@@ -502,7 +540,7 @@ export default function LessonDetailScreen() {
         <Text style={styles.inputLabel}>Observações</Text>
         <TextInput
           style={[styles.textInput, styles.textInputMultiline]}
-          placeholder="Observações livres sobre a aula"
+          placeholder={isReadOnly ? "Não informado" : "Observações livres sobre a aula"}
           placeholderTextColor={theme.colors.textSecondary}
           value={lesson.notes ?? ""}
           onChangeText={(text) => updateField("notes", text.length > 0 ? text : null)}
@@ -535,26 +573,6 @@ export default function LessonDetailScreen() {
         </AnimatedPressable>
       )}
 
-      {/* Spec 008 FR-013 — REJECTED banner, no re-send affordance. */}
-      {lesson.sync_status === SyncStatus.REJECTED && (
-        <View style={styles.rejectedBanner}>
-          <Ionicons
-            name="alert-circle"
-            size={24}
-            color={theme.colors.background}
-            accessible={false}
-          />
-          <View style={styles.rejectedBannerText}>
-            <Text style={styles.rejectedBannerTitle}>
-              Rejeitada pelo servidor
-            </Text>
-            <Text style={styles.rejectedBannerBody}>
-              {lesson.sync_error ?? "Fale com o coordenador."}
-            </Text>
-          </View>
-        </View>
-      )}
-
       {/* Spec 008 FR-010 — "Enviar pra Nuvem" button only when
           logged in + COMPLETED + sync_status = LOCAL. */}
       {!authLoading &&
@@ -583,24 +601,6 @@ export default function LessonDetailScreen() {
             )}
           </AnimatedPressable>
         )}
-
-      {/* QUEUED / SENDING indicator — read-only status cue. */}
-      {(lesson.sync_status === SyncStatus.QUEUED ||
-        lesson.sync_status === SyncStatus.SENDING) && (
-        <View style={styles.syncingBanner}>
-          <Ionicons
-            name="cloud-outline"
-            size={18}
-            color={theme.colors.textSecondary}
-            accessible={false}
-          />
-          <Text style={styles.syncingBannerText}>
-            {lesson.sync_status === SyncStatus.SENDING
-              ? "Enviando..."
-              : "Na fila para envio"}
-          </Text>
-        </View>
-      )}
     </ScrollView>
   );
 }
@@ -673,12 +673,12 @@ const createStyles = (theme: Theme) =>
     },
     row: {
       flexDirection: "row",
+      gap: theme.spacing.sm,
     },
     hint: {
       marginTop: theme.spacing.sm,
       ...theme.typography.caption,
       color: theme.colors.textSecondary,
-      fontStyle: "italic",
     },
     toggleRow: {
       flexDirection: "row",
@@ -696,8 +696,8 @@ const createStyles = (theme: Theme) =>
       marginRight: theme.spacing.sm,
     },
     inputLabel: {
-      ...theme.typography.caption,
-      color: theme.colors.textSecondary,
+      ...theme.typography.label,
+      color: theme.colors.text,
       marginTop: theme.spacing.sm,
       marginBottom: theme.spacing.xs,
     },
@@ -708,8 +708,9 @@ const createStyles = (theme: Theme) =>
       borderWidth: 1,
       borderColor: theme.colors.border,
       borderRadius: theme.borderRadius.md,
-      paddingHorizontal: theme.spacing.sm,
+      paddingHorizontal: theme.spacing.md,
       paddingVertical: theme.spacing.sm,
+      minHeight: 56,
     },
     textInputMultiline: {
       minHeight: 96,
@@ -762,7 +763,7 @@ const createStyles = (theme: Theme) =>
       marginHorizontal: theme.spacing.md,
       padding: theme.spacing.md,
       borderRadius: theme.borderRadius.md,
-      marginTop: theme.spacing.md,
+      marginBottom: theme.spacing.md,
       gap: theme.spacing.sm,
     },
     rejectedBannerText: {
@@ -783,7 +784,7 @@ const createStyles = (theme: Theme) =>
       alignItems: "center",
       gap: theme.spacing.sm,
       marginHorizontal: theme.spacing.md,
-      marginTop: theme.spacing.md,
+      marginBottom: theme.spacing.md,
       padding: theme.spacing.md,
       backgroundColor: theme.colors.surfaceElevated,
       borderRadius: theme.borderRadius.md,
@@ -793,19 +794,20 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.textSecondary,
     },
     deleteButton: {
-      backgroundColor: theme.colors.danger,
+      borderWidth: 1,
+      borderColor: theme.colors.danger,
       marginHorizontal: theme.spacing.md,
       padding: theme.spacing.md,
       borderRadius: theme.borderRadius.md,
       alignItems: "center",
-      marginTop: theme.spacing.sm,
+      marginTop: theme.spacing.lg,
     },
     deleteButtonText: {
-      ...theme.typography.h3,
-      color: theme.colors.background,
+      ...theme.typography.body,
+      fontWeight: "600",
+      color: theme.colors.danger,
     },
     buttonDisabled: {
-      backgroundColor: theme.colors.textSecondary,
       opacity: 0.6,
     },
   });

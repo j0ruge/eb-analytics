@@ -1,5 +1,6 @@
 import { lessonService } from '../../src/services/lessonService';
 import { LessonStatus } from '../../src/types/lesson';
+import { SyncStatus } from '../../src/types/sync';
 
 import { getDatabase } from '../../src/db/client';
 import { getIncludesProfessorDefault } from '../../src/hooks/useIncludesProfessorDefault';
@@ -175,6 +176,20 @@ describe('lessonService', () => {
 
       const { fields } = extractUpdate();
       expect(fields).toEqual(['client_updated_at']);
+    });
+
+    it('never writes the sync state, which an autosave of the whole lesson would roll back', async () => {
+      await lessonService.updateLesson('lesson-1', {
+        notes: 'texto',
+        sync_status: SyncStatus.LOCAL,
+        sync_error: null,
+        sync_attempt_count: 0,
+        sync_next_attempt_at: null,
+        synced_at: null,
+      });
+
+      const { fields } = extractUpdate();
+      expect(fields.sort()).toEqual(['client_updated_at', 'notes']);
     });
 
     it('clears professor_name when updates.professor_id is non-null (FR-017 symmetry)', async () => {

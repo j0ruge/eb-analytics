@@ -7,6 +7,7 @@ import {
   Alert,
   ScrollView,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter, useFocusEffect } from "expo-router";
 import { professorService } from "../services/professorService";
 import { Professor } from "../types/professor";
@@ -83,13 +84,14 @@ export function ProfessorPicker({
   );
 
   return (
-    <View style={[styles.container, disabled && styles.disabledContainer]}>
+    <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
 
       <TouchableOpacity
-        style={[styles.selector, disabled && styles.disabledSelector]}
+        style={styles.selector}
         onPress={handlePress}
         disabled={disabled || loading}
+        accessibilityRole="button"
       >
         <Text
           style={[
@@ -101,7 +103,13 @@ export function ProfessorPicker({
             ? "Carregando..."
             : selectedProfessor?.name || "Selecione o professor"}
         </Text>
-        <Text style={styles.arrow}>▼</Text>
+        {!disabled && (
+          <Ionicons
+            name={showPicker ? "chevron-up" : "chevron-down"}
+            size={20}
+            color={theme.colors.textSecondary}
+          />
+        )}
       </TouchableOpacity>
 
       {showPicker && (
@@ -142,38 +150,31 @@ export function ProfessorPicker({
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     container: {
-      marginVertical: theme.spacing.sm,
-    },
-    disabledContainer: {
-      opacity: 0.7,
+      marginBottom: theme.spacing.md,
     },
     label: {
       ...theme.typography.label,
-      color: theme.colors.textSecondary,
+      color: theme.colors.text,
       marginBottom: theme.spacing.xs,
     },
     selector: {
       backgroundColor: theme.colors.surface,
       borderRadius: theme.borderRadius.md,
-      padding: theme.spacing.md,
+      paddingHorizontal: theme.spacing.md,
+      paddingVertical: theme.spacing.sm,
+      minHeight: 56,
       borderWidth: 1,
       borderColor: theme.colors.border,
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
     },
-    disabledSelector: {
-      backgroundColor: theme.colors.borderLight,
-    },
     selectorText: {
       ...theme.typography.body,
       color: theme.colors.text,
+      flex: 1,
     },
     placeholder: {
-      color: theme.colors.textSecondary,
-    },
-    arrow: {
-      ...theme.typography.caption,
       color: theme.colors.textSecondary,
     },
     pickerContainer: {

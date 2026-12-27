@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
+import { useChartWidth } from '../../hooks/useChartWidth';
 import { useTheme } from '../../hooks/useTheme';
 import { Theme } from '../../theme';
 import { LateArrivalDatum } from '../../types/dashboard';
@@ -20,6 +21,7 @@ function colorFor(theme: Theme, datum: LateArrivalDatum): string {
 
 export function LateArrivalChart({ data, onBarPress }: LateArrivalChartProps) {
   const { theme } = useTheme();
+  const width = useChartWidth();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
   const barData = useMemo(
@@ -29,7 +31,7 @@ export function LateArrivalChart({ data, onBarPress }: LateArrivalChartProps) {
         label: formatDayMonth(datum.date),
         frontColor: colorFor(theme, datum),
         topLabelComponent: () => (
-          <Text style={styles.valueLabel}>{datum.percent.toFixed(1)}%</Text>
+          <Text style={styles.valueLabel}>{Math.round(datum.percent)}%</Text>
         ),
         onPress: () => {
           onBarPress?.(datum);
@@ -41,12 +43,14 @@ export function LateArrivalChart({ data, onBarPress }: LateArrivalChartProps) {
   return (
     <View style={styles.container}>
       <BarChart
+        width={width}
+        overflowTop={20}
         data={barData}
         barWidth={22}
         spacing={18}
         initialSpacing={12}
         endSpacing={12}
-        noOfSections={5}
+        noOfSections={4}
         maxValue={100}
         yAxisTextStyle={styles.axisText}
         xAxisLabelTextStyle={styles.axisText}
@@ -60,8 +64,6 @@ export function LateArrivalChart({ data, onBarPress }: LateArrivalChartProps) {
           color: theme.colors.chartReferenceLine,
           dashWidth: 4,
           dashGap: 4,
-          labelText: '50% de atraso',
-          labelTextStyle: styles.referenceLabel,
         }}
         isAnimated
         animationDuration={400}
@@ -77,10 +79,6 @@ const createStyles = (theme: Theme) =>
       paddingBottom: theme.spacing.sm,
     },
     axisText: {
-      ...theme.typography.caption,
-      color: theme.colors.chartAxis,
-    },
-    referenceLabel: {
       ...theme.typography.caption,
       color: theme.colors.chartAxis,
     },

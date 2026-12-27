@@ -42,7 +42,7 @@ test.describe('Test C — Seed data and lesson detail UI (§1 partial)', () => {
     // Step 3: navigate to home and filter for completed lessons
     await page.goto('/');
     await expect(page.getByRole('tab', { name: /Aulas/ })).toBeVisible({ timeout: 10_000 });
-    await page.getByText('Completa').click();
+    await page.getByText('Finalizada').click();
     await expect(page.getByText(/Eb\d{3}/).first()).toBeVisible({ timeout: 3000 });
 
     // Step 4: open the first lesson

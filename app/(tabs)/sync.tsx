@@ -8,7 +8,7 @@ import {
   FlatList,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { lessonService } from "../../src/services/lessonService";
 import { exportService } from "../../src/services/exportService";
 import { syncService } from "../../src/services/syncService";
@@ -22,9 +22,11 @@ import { ErrorRetry } from "../../src/components/ErrorRetry";
 import { PendingSubmissionRow } from "../../src/components/PendingSubmissionRow";
 import { SyncHistoryRow } from "../../src/components/SyncHistoryRow";
 import { LessonStatus, type LessonWithDetails } from "../../src/types/lesson";
+import { SyncStatus } from "../../src/types/sync";
 
 export default function SyncScreen() {
   const { theme } = useTheme();
+  const router = useRouter();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const { retryNow, sending: queueSending } = useSyncQueue();
   const styles = useMemo(() => createStyles(theme), [theme]);
@@ -120,6 +122,29 @@ export default function SyncScreen() {
     [retryNow],
   );
 
+  const handleSend = useCallback(
+    async (id: string) => {
+      // Shows the row as sending, without its button, until the real status is read back.
+      setPending((rows) =>
+        rows.map((row) =>
+          row.id === id ? { ...row, sync_status: SyncStatus.SENDING } : row,
+        ),
+      );
+      try {
+        await syncService.enqueue(id);
+        await retryNow([id]);
+      } catch (err) {
+        console.error("handleSend failed:", err);
+        Alert.alert(
+          "Erro",
+          err instanceof Error ? err.message : "Falha ao enviar para a nuvem",
+        );
+      }
+      await loadAll();
+    },
+    [retryNow, loadAll],
+  );
+
   if (loading || authLoading) {
     return (
       <View style={styles.container}>
@@ -136,16 +161,25 @@ export default function SyncScreen() {
     );
   }
 
+  // One filled button per screen: with a login, sending to the cloud is the main action.
+  const exportTextColor = isAuthenticated
+    ? theme.colors.primary
+    : theme.colors.background;
   const showHistory = pending.length === 0 && history.length > 0;
   const showEmpty = pending.length === 0 && history.length === 0;
 
   return (
     <FlatList
       style={styles.container}
+      contentContainerStyle={styles.content}
       data={pending}
       keyExtractor={(item) => item.id}
       renderItem={({ item }) => (
-        <PendingSubmissionRow lesson={item} onRetry={handleRetry} />
+        <PendingSubmissionRow
+          lesson={item}
+          onRetry={handleRetry}
+          onSend={handleSend}
+        />
       )}
       ListHeaderComponent={
         <View>
@@ -155,39 +189,40 @@ export default function SyncScreen() {
               <Text style={styles.statLabel}>Aulas Finalizadas:</Text>
               <Text style={styles.statValue}>{completedCount}</Text>
             </View>
-            <View style={styles.statRow}>
-              <Text style={styles.statLabel}>Aulas Exportadas:</Text>
-              <Text style={[styles.statValue, styles.statValueWarning]}>
-                {exportedCount}
-              </Text>
-            </View>
+            {exportedCount > 0 && (
+              <View style={styles.statRow}>
+                <Text style={styles.statLabel}>Aulas Exportadas:</Text>
+                <Text style={styles.statValue}>{exportedCount}</Text>
+              </View>
+            )}
             <Text style={styles.info}>
-              Aulas finalizadas estão prontas para serem exportadas. Aulas
-              exportadas aguardam sincronização.
+              O arquivo exportado leva todas as aulas finalizadas, inclusive as
+              que já foram para a nuvem.
             </Text>
           </View>
 
           <AnimatedPressable
             style={[
               styles.exportButton,
+              isAuthenticated && styles.exportButtonSecondary,
               completedCount === 0 && styles.disabledButton,
             ]}
             onPress={handleExport}
             disabled={exporting || completedCount === 0}
           >
             {exporting ? (
-              <ActivityIndicator color={theme.colors.background} />
+              <ActivityIndicator color={exportTextColor} />
             ) : (
-              <Text style={styles.exportButtonText}>
+              <Text style={[styles.exportButtonText, { color: exportTextColor }]}>
                 Exportar Dados (JSON)
               </Text>
             )}
           </AnimatedPressable>
 
           {!authLoading && !isAuthenticated && (
-            <View
+            <AnimatedPressable
               style={styles.syncNotice}
-              accessible={true}
+              onPress={() => router.push("/login")}
               accessibilityLabel="Faça login para sincronizar com a nuvem"
             >
               <Ionicons
@@ -199,7 +234,13 @@ export default function SyncScreen() {
               <Text style={styles.syncNoticeText}>
                 Faça login para sincronizar com a nuvem
               </Text>
-            </View>
+              <Ionicons
+                name="chevron-forward"
+                size={20}
+                color={theme.colors.textSecondary}
+                accessible={false}
+              />
+            </AnimatedPressable>
           )}
 
           {isAuthenticated && showHistory && (
@@ -224,7 +265,7 @@ export default function SyncScreen() {
       ListFooterComponent={
         <View>
           {isAuthenticated && showHistory && (
-            <View style={styles.historySection}>
+            <View>
               <Text style={styles.sectionHeader}>
                 Enviadas nos últimos 7 dias
               </Text>
@@ -258,24 +299,25 @@ const createStyles = (theme: Theme) =>
     container: {
       flex: 1,
       backgroundColor: theme.colors.surface,
+    },
+    content: {
       padding: theme.spacing.md,
     },
     card: {
       backgroundColor: theme.colors.surfaceElevated,
-      padding: theme.spacing.lg,
+      padding: theme.spacing.md,
       borderRadius: theme.borderRadius.lg,
-      ...theme.shadows.md,
-      marginBottom: theme.spacing.lg,
+      marginBottom: theme.spacing.md,
     },
     title: {
-      ...theme.typography.h2,
+      ...theme.typography.h3,
       color: theme.colors.text,
-      marginBottom: theme.spacing.md,
+      marginBottom: theme.spacing.sm,
     },
     statRow: {
       flexDirection: "row",
       justifyContent: "space-between",
-      marginBottom: theme.spacing.sm,
+      alignItems: "center",
     },
     statLabel: {
       ...theme.typography.body,
@@ -283,30 +325,31 @@ const createStyles = (theme: Theme) =>
     },
     statValue: {
       ...theme.typography.h3,
-      color: theme.colors.primary,
-    },
-    statValueWarning: {
-      color: theme.colors.warning,
+      color: theme.colors.text,
     },
     info: {
-      marginTop: theme.spacing.md,
+      marginTop: theme.spacing.sm,
       ...theme.typography.bodySmall,
       color: theme.colors.textSecondary,
-      lineHeight: 20,
     },
     exportButton: {
       backgroundColor: theme.colors.primary,
-      padding: theme.spacing.lg,
+      padding: theme.spacing.md,
       borderRadius: theme.borderRadius.md,
+      borderWidth: 1,
+      borderColor: theme.colors.primary,
       alignItems: "center",
-      marginBottom: theme.spacing.lg,
+      marginBottom: theme.spacing.md,
+    },
+    exportButtonSecondary: {
+      backgroundColor: theme.colors.surfaceElevated,
     },
     disabledButton: {
-      backgroundColor: theme.colors.border,
+      opacity: 0.5,
     },
     exportButtonText: {
-      ...theme.typography.h3,
-      color: theme.colors.background,
+      ...theme.typography.body,
+      fontWeight: "600",
     },
     syncNotice: {
       flexDirection: "row",
@@ -343,9 +386,6 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.text,
       marginTop: theme.spacing.md,
       marginBottom: theme.spacing.sm,
-    },
-    historySection: {
-      marginTop: theme.spacing.md,
     },
     emptyState: {
       alignItems: "center",

@@ -29,12 +29,21 @@ export default function TabsLayout() {
             style={{
               flexDirection: "row",
               alignItems: "center",
-              marginRight: theme.spacing.md,
-              gap: theme.spacing.sm,
+              marginRight: theme.spacing.xs,
             }}
           >
             <SyncBadge />
-            <TouchableOpacity onPress={() => router.push("/settings")}>
+            <TouchableOpacity
+              onPress={() => router.push("/settings")}
+              accessibilityRole="button"
+              accessibilityLabel="Configurações"
+              style={{
+                width: theme.spacing.xxl,
+                height: theme.spacing.xxl,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
               <Ionicons
                 name="settings-outline"
                 size={22}

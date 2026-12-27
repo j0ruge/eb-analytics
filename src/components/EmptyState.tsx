@@ -23,7 +23,11 @@ export function EmptyState({ icon, title, description, actionLabel, actionIcon =
       <Text style={styles.title}>{title}</Text>
       {description && <Text style={styles.description}>{description}</Text>}
       {actionLabel && onAction && (
-        <TouchableOpacity style={styles.actionButton} onPress={onAction}>
+        <TouchableOpacity
+          style={styles.actionButton}
+          onPress={onAction}
+          accessibilityRole="button"
+        >
           <Ionicons name={actionIcon} size={20} color={theme.colors.background} />
           <Text style={styles.actionText}>{actionLabel}</Text>
         </TouchableOpacity>
@@ -55,6 +59,7 @@ const createStyles = (theme: Theme) => StyleSheet.create({
   actionButton: {
     flexDirection: "row",
     alignItems: "center",
+    minHeight: theme.spacing.xxl,
     backgroundColor: theme.colors.primary,
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.sm,

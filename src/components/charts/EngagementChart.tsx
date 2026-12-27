@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
+import { useChartWidth } from '../../hooks/useChartWidth';
 import { useTheme } from '../../hooks/useTheme';
 import { Theme } from '../../theme';
 import { EngagementDatum } from '../../types/dashboard';
@@ -13,6 +14,7 @@ interface EngagementChartProps {
 
 export function EngagementChart({ data, onBarPress }: EngagementChartProps) {
   const { theme } = useTheme();
+  const width = useChartWidth();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
   const barData = useMemo(
@@ -22,7 +24,7 @@ export function EngagementChart({ data, onBarPress }: EngagementChartProps) {
         label: formatDayMonth(datum.date),
         frontColor: theme.colors.chartPrimary,
         topLabelComponent: () => (
-          <Text style={styles.valueLabel}>{datum.rate.toFixed(1)}%</Text>
+          <Text style={styles.valueLabel}>{Math.round(datum.rate)}%</Text>
         ),
         onPress: () => {
           onBarPress?.(datum);
@@ -34,12 +36,14 @@ export function EngagementChart({ data, onBarPress }: EngagementChartProps) {
   return (
     <View style={styles.container}>
       <BarChart
+        width={width}
+        overflowTop={20}
         data={barData}
         barWidth={22}
         spacing={18}
         initialSpacing={12}
         endSpacing={12}
-        noOfSections={5}
+        noOfSections={4}
         maxValue={100}
         yAxisTextStyle={styles.axisText}
         xAxisLabelTextStyle={styles.axisText}

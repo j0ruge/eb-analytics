@@ -16,7 +16,7 @@ import { useTheme } from "../../src/hooks/useTheme";
 import { useCatalogSync } from "../../src/hooks/useCatalogSync";
 import { Theme } from "../../src/theme";
 import { AnimatedPressable } from "../../src/components/AnimatedPressable";
-import { FAB } from "../../src/components/FAB";
+import { FAB, FAB_CLEARANCE } from "../../src/components/FAB";
 import { EmptyState } from "../../src/components/EmptyState";
 import { SkeletonLoader } from "../../src/components/SkeletonLoader";
 import { ErrorRetry } from "../../src/components/ErrorRetry";
@@ -121,7 +121,7 @@ export default function SeriesListScreen() {
             <View style={styles.cardHeader}>
               <Text style={styles.code}>{item.code}</Text>
               <View style={styles.badge}>
-                <Text style={styles.badgeText}>{item.topicCount} {item.topicCount === 1 ? "tópico" : "tópicos"}</Text>
+                <Text style={styles.badgeText}>{item.topicCount} {item.topicCount === 1 ? "lição" : "lições"}</Text>
               </View>
             </View>
             <Text style={styles.title}>{item.title}</Text>
@@ -142,7 +142,7 @@ export default function SeriesListScreen() {
           />
         }
         contentContainerStyle={
-          series.length === 0 ? styles.emptyContainer : undefined
+          series.length === 0 ? styles.emptyContainer : styles.listContent
         }
       />
 
@@ -158,12 +158,10 @@ const createStyles = (theme: Theme) =>
       backgroundColor: theme.colors.surface,
     },
     card: {
-      backgroundColor: theme.colors.background,
-      marginHorizontal: theme.spacing.md,
-      marginTop: theme.spacing.md,
+      backgroundColor: theme.colors.surfaceElevated,
+      marginBottom: theme.spacing.sm,
       padding: theme.spacing.md,
       borderRadius: theme.borderRadius.lg,
-      ...theme.shadows.sm,
     },
     cardHeader: {
       flexDirection: "row",
@@ -195,6 +193,10 @@ const createStyles = (theme: Theme) =>
     description: {
       ...theme.typography.bodySmall,
       color: theme.colors.textSecondary,
+    },
+    listContent: {
+      padding: theme.spacing.md,
+      paddingBottom: FAB_CLEARANCE,
     },
     emptyContainer: {
       flex: 1,

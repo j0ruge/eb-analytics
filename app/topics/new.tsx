@@ -156,9 +156,9 @@ const createStyles = (theme: Theme) => StyleSheet.create({
     padding: theme.spacing.md,
   },
   seriesInfo: {
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.surfaceElevated,
     padding: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
+    borderRadius: theme.borderRadius.lg,
     marginBottom: theme.spacing.lg,
   },
   seriesLabel: {
@@ -203,7 +203,7 @@ const createStyles = (theme: Theme) => StyleSheet.create({
     padding: theme.spacing.md,
     borderRadius: theme.borderRadius.md,
     alignItems: "center",
-    marginTop: theme.spacing.md,
+    marginTop: theme.spacing.lg,
   },
   saveButtonDisabled: {
     opacity: 0.6,

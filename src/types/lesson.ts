@@ -13,7 +13,7 @@ export enum LessonStatus {
 
 export const STATUS_LABELS: Record<LessonStatus, string> = {
   [LessonStatus.IN_PROGRESS]: 'Em Andamento',
-  [LessonStatus.COMPLETED]: 'Completa',
+  [LessonStatus.COMPLETED]: 'Finalizada',
   [LessonStatus.EXPORTED]: 'Exportada',
   [LessonStatus.SYNCED]: 'Sincronizada',
 };

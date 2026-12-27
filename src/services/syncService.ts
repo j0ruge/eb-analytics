@@ -418,7 +418,9 @@ export const syncService = {
     if (!userId) return;
 
     if (lessonIds && lessonIds.length > 0) {
-      await db.withTransactionAsync(async () => {
+      // The mutex makes a second send wait for the one in progress, instead of
+      // opening a transaction inside its transaction.
+      await withDbMutex(() => db.withTransactionAsync(async () => {
         for (const id of lessonIds) {
           await db.runAsync(
             `UPDATE lessons_data
@@ -432,7 +434,7 @@ export const syncService = {
             [id, userId],
           );
         }
-      });
+      }));
     } else {
       await db.runAsync(
         `UPDATE lessons_data
@@ -473,16 +475,20 @@ export const syncService = {
          LEFT JOIN lesson_topics lt ON ld.lesson_topic_id = lt.id
          LEFT JOIN lesson_series ls ON lt.series_id = ls.id
          LEFT JOIN professors p ON ld.professor_id = p.id
-        WHERE ld.sync_status IN ('QUEUED','SENDING','REJECTED')
-          AND ld.collector_user_id = ?
+        WHERE (ld.sync_status IN ('QUEUED','SENDING','REJECTED')
+               AND ld.collector_user_id = ?)
+           -- FR-015a: finished and not sent yet, anonymous ones included (enqueue attributes them).
+           OR (ld.sync_status = 'LOCAL' AND ld.status = 'COMPLETED'
+               AND (ld.collector_user_id = ? OR ld.collector_user_id IS NULL))
         ORDER BY
           CASE ld.sync_status
             WHEN 'SENDING' THEN 0
             WHEN 'QUEUED' THEN 1
             WHEN 'REJECTED' THEN 2
+            WHEN 'LOCAL' THEN 3
           END,
           ld.created_at DESC`,
-      [collectorUserId],
+      [collectorUserId, collectorUserId],
     );
 
     const history = await db.getAllAsync<LessonWithDetails>(

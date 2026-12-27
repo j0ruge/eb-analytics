@@ -101,7 +101,8 @@ const createStyles = (theme: Theme) =>
     },
     linkRow: {
       marginTop: theme.spacing.sm,
-      paddingTop: theme.spacing.sm,
+      minHeight: theme.spacing.xxl,
+      justifyContent: 'center',
       borderTopColor: theme.colors.borderLight,
       borderTopWidth: 1,
     },

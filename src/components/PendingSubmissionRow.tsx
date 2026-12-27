@@ -6,25 +6,58 @@ import { Theme } from '../theme';
 import { AnimatedPressable } from './AnimatedPressable';
 import { SyncStatus } from '../types/sync';
 import type { LessonWithDetails } from '../types/lesson';
+import { formatSuggestedDate } from '../utils/date';
 
 interface PendingSubmissionRowProps {
   lesson: LessonWithDetails;
   onRetry: (id: string) => void;
+  onSend: (id: string) => void;
 }
 
+const STATE_LABELS: Partial<Record<SyncStatus, string>> = {
+  [SyncStatus.LOCAL]: 'Não enviada',
+  [SyncStatus.QUEUED]: 'Na fila para envio',
+  [SyncStatus.SENDING]: 'Enviando...',
+  [SyncStatus.REJECTED]: 'Rejeitada',
+};
+
+const ACTIONS: Partial<
+  Record<
+    SyncStatus,
+    { text: string; spoken: string; icon: keyof typeof Ionicons.glyphMap }
+  >
+> = {
+  [SyncStatus.LOCAL]: {
+    text: 'Enviar pra Nuvem',
+    spoken: 'Enviar pra Nuvem',
+    icon: 'cloud-upload-outline',
+  },
+  [SyncStatus.QUEUED]: {
+    text: 'Tentar agora',
+    spoken: 'Tentar enviar agora',
+    icon: 'refresh',
+  },
+  [SyncStatus.REJECTED]: {
+    text: 'Tentar novamente',
+    spoken: 'Tentar enviar novamente',
+    icon: 'refresh',
+  },
+};
+
 // Spec 008 FR-015 + T026 — list row for /sync.
-// Action area varies by sync_status:
+// The footer names the state and offers what can be done about it:
+//   LOCAL    → "Enviar pra Nuvem" button (FR-015a)
 //   QUEUED   → "Tentar agora" button
-//   SENDING  → disabled spinner
-//   REJECTED → red indicator + "Tentar novamente" (recoverable after
+//   SENDING  → spinner, no action
+//   REJECTED → reason + "Tentar novamente" (recoverable after
 //              catalog write-back; e.g. fix missing professor and re-enqueue)
-export function PendingSubmissionRow({ lesson, onRetry }: PendingSubmissionRowProps) {
+export function PendingSubmissionRow({ lesson, onRetry, onSend }: PendingSubmissionRowProps) {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
-  const isQueued = lesson.sync_status === SyncStatus.QUEUED;
-  const isSending = lesson.sync_status === SyncStatus.SENDING;
+  const isLocal = lesson.sync_status === SyncStatus.LOCAL;
   const isRejected = lesson.sync_status === SyncStatus.REJECTED;
+  const action = ACTIONS[lesson.sync_status];
 
   const title =
     lesson.topic_title || lesson.lesson_title || lesson.series_name || 'Aula';
@@ -32,80 +65,57 @@ export function PendingSubmissionRow({ lesson, onRetry }: PendingSubmissionRowPr
     lesson.professor_name_resolved || lesson.professor_name || '';
 
   return (
-    <View
-      style={[
-        styles.container,
-        isRejected && styles.containerRejected,
-      ]}
-    >
-      <View style={styles.body}>
-        <Text style={styles.title} numberOfLines={1}>
-          {title}
+    <View style={styles.container}>
+      <Text style={styles.title} numberOfLines={2}>
+        {title}
+      </Text>
+      <Text style={styles.subtitle}>
+        {formatSuggestedDate(lesson.date)}
+        {professor ? ` · ${professor}` : ''}
+      </Text>
+
+      {isRejected && lesson.sync_error && (
+        <Text
+          style={styles.error}
+          numberOfLines={3}
+          accessibilityRole="alert"
+          accessibilityLabel={`Envio rejeitado: ${title}. ${lesson.sync_error}`}
+        >
+          {lesson.sync_error}
         </Text>
-        <Text style={styles.subtitle}>
-          {lesson.date}
-          {professor ? ` — ${professor}` : ''}
-        </Text>
+      )}
 
-        {isRejected && lesson.sync_error && (
-          <Text
-            style={styles.error}
-            numberOfLines={3}
-            accessibilityRole="alert"
-            accessibilityLabel={`Envio rejeitado: ${title}. ${lesson.sync_error}`}
-          >
-            {lesson.sync_error}
-          </Text>
-        )}
-      </View>
-
-      <View style={styles.action}>
-        {isQueued && (
-          <AnimatedPressable
-            onPress={() => onRetry(lesson.id)}
-            style={styles.retryButton}
-            accessibilityRole="button"
-            accessibilityLabel="Tentar enviar agora"
-          >
-            <Ionicons
-              name="refresh"
-              size={16}
-              color={theme.colors.background}
-              accessible={false}
-            />
-            <Text style={styles.retryText}>Tentar agora</Text>
-          </AnimatedPressable>
-        )}
-
-        {isSending && (
-          <View style={styles.sendingIndicator}>
-            <ActivityIndicator size="small" color={theme.colors.primary} />
-          </View>
-        )}
-
-        {isRejected && (
-          <View style={styles.rejectedAction}>
+      <View style={styles.footer}>
+        <View style={styles.state}>
+          {isRejected && (
             <Ionicons
               name="alert-circle"
-              size={22}
+              size={16}
               color={theme.colors.danger}
               accessible={false}
             />
-            <AnimatedPressable
-              onPress={() => onRetry(lesson.id)}
-              style={styles.retryButton}
-              accessibilityRole="button"
-              accessibilityLabel="Tentar enviar novamente"
-            >
-              <Ionicons
-                name="refresh"
-                size={16}
-                color={theme.colors.background}
-                accessible={false}
-              />
-              <Text style={styles.retryText}>Tentar novamente</Text>
-            </AnimatedPressable>
-          </View>
+          )}
+          <Text style={[styles.stateText, isRejected && styles.stateTextRejected]}>
+            {STATE_LABELS[lesson.sync_status]}
+          </Text>
+        </View>
+
+        {action ? (
+          <AnimatedPressable
+            onPress={() => (isLocal ? onSend : onRetry)(lesson.id)}
+            style={styles.button}
+            accessibilityLabel={`${action.spoken}: ${title}`}
+          >
+            <Ionicons
+              name={action.icon}
+              size={18}
+              color={theme.colors.background}
+              accessible={false}
+            />
+            <Text style={styles.buttonText}>{action.text}</Text>
+          </AnimatedPressable>
+        ) : (
+          <ActivityIndicator size="small" color={theme.colors.primary} />
         )}
       </View>
     </View>
@@ -115,20 +125,10 @@ export function PendingSubmissionRow({ lesson, onRetry }: PendingSubmissionRowPr
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     container: {
-      flexDirection: 'row',
-      alignItems: 'center',
       backgroundColor: theme.colors.surfaceElevated,
-      borderRadius: theme.borderRadius.md,
+      borderRadius: theme.borderRadius.lg,
       padding: theme.spacing.md,
       marginBottom: theme.spacing.sm,
-      gap: theme.spacing.sm,
-    },
-    containerRejected: {
-      borderLeftWidth: 4,
-      borderLeftColor: theme.colors.danger,
-    },
-    body: {
-      flex: 1,
     },
     title: {
       ...theme.typography.body,
@@ -141,33 +141,43 @@ const createStyles = (theme: Theme) =>
       marginTop: theme.spacing.xs / 2,
     },
     error: {
-      ...theme.typography.caption,
+      ...theme.typography.bodySmall,
       color: theme.colors.danger,
-      marginTop: theme.spacing.xs,
+      marginTop: theme.spacing.sm,
     },
-    action: {
-      justifyContent: 'center',
-    },
-    retryButton: {
+    footer: {
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: theme.spacing.sm,
+      minHeight: theme.spacing.xxl,
+      marginTop: theme.spacing.sm,
+    },
+    state: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: theme.spacing.xs,
+    },
+    stateText: {
+      ...theme.typography.bodySmall,
+      color: theme.colors.textSecondary,
+    },
+    stateTextRejected: {
+      color: theme.colors.danger,
+    },
+    button: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: theme.spacing.xxl,
       backgroundColor: theme.colors.primary,
-      paddingHorizontal: theme.spacing.sm,
-      paddingVertical: theme.spacing.xs,
-      borderRadius: theme.borderRadius.sm,
+      paddingHorizontal: theme.spacing.md,
+      borderRadius: theme.borderRadius.md,
       gap: theme.spacing.xs,
     },
-    retryText: {
+    buttonText: {
+      ...theme.typography.label,
       color: theme.colors.background,
-      ...theme.typography.caption,
       fontWeight: '600',
-    },
-    sendingIndicator: {
-      paddingHorizontal: theme.spacing.sm,
-    },
-    rejectedAction: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.xs,
     },
   });

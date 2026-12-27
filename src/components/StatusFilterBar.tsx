@@ -42,6 +42,7 @@ export function StatusFilterBar({
               key={status}
               style={[styles.pill, isActive && styles.pillActive]}
               onPress={() => toggleFilter(status)}
+              accessibilityState={{ selected: isActive }}
             >
               <Text
                 style={[styles.pillText, isActive && styles.pillTextActive]}
@@ -59,7 +60,7 @@ export function StatusFilterBar({
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     container: {
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.surface,
       paddingVertical: theme.spacing.sm,
     },
     scrollContent: {
@@ -68,12 +69,11 @@ const createStyles = (theme: Theme) =>
     },
     pill: {
       paddingHorizontal: theme.spacing.md,
-      paddingVertical: theme.spacing.sm,
-      borderRadius: theme.borderRadius.pill,
-      backgroundColor: theme.colors.surface,
+      borderRadius: theme.borderRadius.full,
+      backgroundColor: theme.colors.surfaceElevated,
       borderWidth: 1,
       borderColor: theme.colors.border,
-      height: 40,
+      minHeight: theme.spacing.xxl,
       justifyContent: "center",
     },
     pillActive: {

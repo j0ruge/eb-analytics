@@ -5,6 +5,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { Theme } from '../../theme';
 import { AttendanceCurveDatum } from '../../types/dashboard';
 import { formatDayMonth } from '../../utils/date';
+import { axisMax } from '../../utils/chart';
 
 interface AttendanceCurveRowProps {
   data: AttendanceCurveDatum[];
@@ -19,6 +20,12 @@ export function AttendanceCurveRow({
 }: AttendanceCurveRowProps) {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
+
+  // The same scale in every chart, so the classes can be compared side by side.
+  const maxValue = useMemo(
+    () => axisMax(data.flatMap((d) => [d.start ?? 0, d.mid ?? 0, d.end ?? 0]), 4),
+    [data],
+  );
 
   const renderItem = useCallback(({ item: datum }: { item: AttendanceCurveDatum }) => {
     const points: {
@@ -47,9 +54,11 @@ export function AttendanceCurveRow({
           data={chartData}
           height={120}
           width={140}
-          initialSpacing={10}
-          endSpacing={10}
-          spacing={50}
+          noOfSections={4}
+          maxValue={maxValue}
+          initialSpacing={24}
+          endSpacing={24}
+          spacing={46}
           thickness={2}
           color={theme.colors.chartPrimary}
           dataPointsColor={theme.colors.chartPrimary}
@@ -66,11 +75,11 @@ export function AttendanceCurveRow({
         />
         <Text style={styles.dateLabel}>{formatDayMonth(datum.date)}</Text>
         <Text style={styles.topicLabel} numberOfLines={1}>
-          {datum.topicTitle ?? 'Sem tópico'}
+          {datum.topicTitle ?? 'Sem lição'}
         </Text>
       </View>
     );
-  }, [onPointPress, styles, theme.colors]);
+  }, [maxValue, onPointPress, styles, theme.colors]);
 
   return (
     <FlatList
@@ -91,7 +100,7 @@ const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing.xs,
     },
     card: {
-      width: 170,
+      width: 184,
       marginRight: theme.spacing.md,
       alignItems: 'center',
     },

@@ -53,6 +53,54 @@ test.describe('Spec 008 T061/T062 — /sync screen states', () => {
     await expect(page.getByText('Enviado')).toHaveCount(3);
   });
 
+  test('FR-015a: finished lessons not sent yet are listed and can be sent from here', async ({
+    page,
+  }) => {
+    await primeAuth(page);
+    await mockCatalog(page);
+    await mockSyncBatch(page, {});
+
+    await page.goto('/');
+    await waitForHarness(page);
+    const seeds = [
+      ['Aula minha', 'COMPLETED', DEFAULT_USER.id],
+      ['Aula sem login', 'COMPLETED', null],
+      ['Aula de outro coletor', 'COMPLETED', 'other-user'],
+      ['Aula em andamento', 'IN_PROGRESS', DEFAULT_USER.id],
+    ] as const;
+    for (const [lesson_title, status, collector_user_id] of seeds) {
+      await primeCompletedLesson(page, { lesson_title, status, collector_user_id });
+    }
+
+    await page.goto('/sync');
+    const send = (title: string) => page.getByLabel(`Enviar pra Nuvem: ${title}`);
+    await expect(send('Aula minha')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Enviar pra Nuvem')).toHaveCount(2);
+    await expect(page.getByText('Aula de outro coletor')).toHaveCount(0);
+    await expect(page.getByText('Aula em andamento')).toHaveCount(0);
+
+    // The second send starts while the first one is still in progress.
+    await send('Aula minha').click();
+    await send('Aula sem login').click();
+    await expect(page.getByText('Tudo em dia')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Enviado')).toHaveCount(2);
+  });
+
+  test('FR-015a: a send that fails stays listed in the queue', async ({ page }) => {
+    await primeAuth(page);
+    await mockCatalog(page);
+    await mockSyncBatch(page, { offline: true });
+
+    await page.goto('/');
+    await waitForHarness(page);
+    await primeCompletedLesson(page, { lesson_title: 'Aula minha', collector_user_id: DEFAULT_USER.id });
+
+    await page.goto('/sync');
+    await page.getByLabel('Enviar pra Nuvem: Aula minha').click();
+    await expect(page.getByLabel('Tentar enviar agora')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('Aula minha')).toBeVisible();
+  });
+
   test('T062: REJECTED row stays in pending region even with 0 QUEUED', async ({
     page,
   }) => {
