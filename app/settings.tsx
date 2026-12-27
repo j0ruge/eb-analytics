@@ -179,7 +179,7 @@ export default function SettingsScreen() {
             value={includesProfessorDefault}
             onValueChange={setIncludesProfessorDefault}
             trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
-            thumbColor={theme.colors.surface}
+            thumbColor={theme.colors.switchThumb}
             accessibilityRole="switch"
             accessibilityLabel="Incluir professor nas contagens por padrão"
           />
@@ -331,9 +331,9 @@ const createStyles = (theme: Theme) =>
       gap: theme.spacing.md,
     },
     section: {
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.surfaceElevated,
       borderRadius: theme.borderRadius.lg,
-      padding: theme.spacing.lg,
+      padding: theme.spacing.md,
     },
     devActions: {
       gap: theme.spacing.sm,
@@ -370,7 +370,7 @@ const createStyles = (theme: Theme) =>
     sectionDescription: {
       ...theme.typography.bodySmall,
       color: theme.colors.textSecondary,
-      marginBottom: theme.spacing.lg,
+      marginBottom: theme.spacing.md,
     },
     optionsContainer: {
       gap: theme.spacing.sm,

@@ -80,16 +80,15 @@ export function DatePickerInput({
         style={[
           styles.button,
           disabled && styles.buttonDisabled,
-          displayValue && styles.buttonFilled,
         ]}
         onPress={handleOpenPicker}
         disabled={disabled}
+        accessibilityLabel={`${label ?? "Data"}: ${displayValue || placeholder}`}
       >
         <Text
           style={[
             styles.buttonText,
             !displayValue && styles.buttonTextPlaceholder,
-            disabled && styles.buttonTextDisabled,
           ]}
         >
           {displayValue || placeholder}
@@ -170,22 +169,14 @@ const createStyles = (theme: Theme) =>
       minHeight: 50,
       justifyContent: "center",
     },
-    buttonFilled: {
-      borderColor: theme.colors.primary,
-      borderWidth: 1.5,
-    },
     buttonDisabled: {
-      opacity: 0.6,
-      backgroundColor: theme.colors.borderLight,
+      backgroundColor: theme.colors.surface,
     },
     buttonText: {
       ...theme.typography.body,
       color: theme.colors.text,
     },
     buttonTextPlaceholder: {
-      color: theme.colors.textSecondary,
-    },
-    buttonTextDisabled: {
       color: theme.colors.textSecondary,
     },
     modalOverlay: {

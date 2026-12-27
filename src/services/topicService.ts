@@ -91,7 +91,7 @@ export const topicService = {
         [topic.series_id, normalizedTitle],
       );
       if (existing) {
-        throw new Error(`Tópico com título "${topic.title}" já existe nesta série.`);
+        throw new Error(`Lição com título "${topic.title}" já existe nesta série.`);
       }
       await db.runAsync(
         `INSERT INTO lesson_topics (id, series_id, title, suggested_date, sequence_order)
@@ -150,7 +150,7 @@ export const topicService = {
 
     const currentTopic = await this.getTopicById(id);
     if (!currentTopic) {
-      throw new Error('Tópico não encontrado.');
+      throw new Error('Lição não encontrada.');
     }
 
     const trimmedTitle =
@@ -176,7 +176,7 @@ export const topicService = {
         );
         if (dup) {
           throw new Error(
-            `Tópico com título "${updates.title}" já existe nesta série.`,
+            `Lição com título "${updates.title}" já existe nesta série.`,
           );
         }
       }
@@ -262,7 +262,7 @@ export const topicService = {
 
     if (lessonCount && lessonCount.count > 0) {
       throw new Error(
-        `Não é possível excluir: existem ${lessonCount.count} aula(s) vinculada(s) a este tópico.`,
+        `Não é possível excluir: existem ${lessonCount.count} aula(s) vinculada(s) a esta lição.`,
       );
     }
 

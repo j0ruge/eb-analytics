@@ -10,6 +10,7 @@ import {
   Pressable,
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../hooks/useTheme";
 import { Theme } from "../theme";
 import { AnimatedPressable } from "./AnimatedPressable";
@@ -99,7 +100,7 @@ export function TimeCaptureButton({
   };
 
   return (
-    <View style={[styles.container, disabled && styles.disabledContainer]}>
+    <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
       <AnimatedPressable
         style={[
@@ -111,6 +112,8 @@ export function TimeCaptureButton({
         onLongPress={handleLongPress}
         delayLongPress={800}
         disabled={disabled}
+        accessibilityLabel={`${label}: ${value || "não registrado"}`}
+        accessibilityHint={value ? "Segure para editar" : "Registra o horário de agora"}
       >
         <Text
           style={[
@@ -150,8 +153,10 @@ export function TimeCaptureButton({
               <TouchableOpacity
                 style={styles.closeButton}
                 onPress={() => setShowOptionsModal(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Fechar"
               >
-                <Text style={styles.closeButtonText}>✕</Text>
+                <Ionicons name="close" size={24} color={theme.colors.background} />
               </TouchableOpacity>
             </View>
 
@@ -161,9 +166,10 @@ export function TimeCaptureButton({
                 style={[styles.optionCard, styles.optionPrimary]}
                 onPress={handleUpdateNow}
                 activeOpacity={0.7}
+                accessibilityRole="button"
               >
                 <View style={styles.optionIconContainer}>
-                  <Text style={styles.optionIcon}>🔄</Text>
+                  <Ionicons name="refresh" size={24} color={theme.colors.primary} />
                 </View>
                 <View style={styles.optionTextContainer}>
                   <Text style={styles.optionTitle}>Atualizar para Agora</Text>
@@ -177,9 +183,10 @@ export function TimeCaptureButton({
                 style={[styles.optionCard, styles.optionSecondary]}
                 onPress={handleEditManually}
                 activeOpacity={0.7}
+                accessibilityRole="button"
               >
                 <View style={styles.optionIconContainer}>
-                  <Text style={styles.optionIcon}>✏️</Text>
+                  <Ionicons name="pencil" size={24} color={theme.colors.info} />
                 </View>
                 <View style={styles.optionTextContainer}>
                   <Text style={styles.optionTitle}>Editar Manualmente</Text>
@@ -193,9 +200,10 @@ export function TimeCaptureButton({
                 style={[styles.optionCard, styles.optionDanger]}
                 onPress={handleClear}
                 activeOpacity={0.7}
+                accessibilityRole="button"
               >
                 <View style={styles.optionIconContainer}>
-                  <Text style={styles.optionIcon}>🗑️</Text>
+                  <Ionicons name="trash-outline" size={24} color={theme.colors.danger} />
                 </View>
                 <View style={styles.optionTextContainer}>
                   <Text style={[styles.optionTitle, styles.optionTitleDanger]}>
@@ -211,9 +219,10 @@ export function TimeCaptureButton({
                 style={[styles.optionCard, styles.optionCancel]}
                 onPress={() => setShowOptionsModal(false)}
                 activeOpacity={0.7}
+                accessibilityRole="button"
               >
                 <View style={styles.optionIconContainer}>
-                  <Text style={styles.optionIcon}>✖️</Text>
+                  <Ionicons name="close" size={24} color={theme.colors.textSecondary} />
                 </View>
                 <View style={styles.optionTextContainer}>
                   <Text style={styles.optionTitle}>Cancelar</Text>
@@ -245,10 +254,6 @@ const createStyles = (theme: Theme) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      marginRight: theme.spacing.sm,
-    },
-    disabledContainer: {
-      opacity: 0.7,
     },
     label: {
       ...theme.typography.label,
@@ -271,8 +276,9 @@ const createStyles = (theme: Theme) =>
       borderWidth: 2,
     },
     disabledButton: {
-      backgroundColor: theme.colors.borderLight,
+      backgroundColor: theme.colors.surface,
       borderColor: theme.colors.border,
+      borderWidth: 1,
     },
     buttonText: {
       ...theme.typography.body,
@@ -284,13 +290,13 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.primary,
     },
     disabledText: {
-      color: theme.colors.textSecondary,
+      color: theme.colors.text,
     },
     hintText: {
       ...theme.typography.caption,
       color: theme.colors.textSecondary,
       marginTop: 4,
-      fontStyle: "italic",
+      textAlign: "center",
     },
 
     // Modal Styles
@@ -302,7 +308,7 @@ const createStyles = (theme: Theme) =>
       padding: theme.spacing.lg,
     },
     modalContent: {
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.surfaceElevated,
       borderRadius: theme.borderRadius.lg,
       width: "100%",
       maxWidth: 400,
@@ -322,7 +328,6 @@ const createStyles = (theme: Theme) =>
     modalTimeLabel: {
       ...theme.typography.caption,
       color: theme.colors.background,
-      opacity: 0.9,
       marginBottom: 4,
     },
     modalTimeValue: {
@@ -332,17 +337,10 @@ const createStyles = (theme: Theme) =>
       letterSpacing: 2,
     },
     closeButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      backgroundColor: "rgba(255, 255, 255, 0.2)",
+      width: theme.spacing.xxl,
+      height: theme.spacing.xxl,
       justifyContent: "center",
       alignItems: "center",
-    },
-    closeButtonText: {
-      fontSize: 20,
-      color: theme.colors.background,
-      fontWeight: "300",
     },
     optionsContainer: {
       padding: theme.spacing.lg,
@@ -381,9 +379,6 @@ const createStyles = (theme: Theme) =>
       justifyContent: "center",
       alignItems: "center",
       marginRight: theme.spacing.md,
-    },
-    optionIcon: {
-      fontSize: 24,
     },
     optionTextContainer: {
       flex: 1,

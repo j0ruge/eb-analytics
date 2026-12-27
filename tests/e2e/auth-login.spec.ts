@@ -23,6 +23,6 @@ test.describe('Test G — Auth login flow (006 US3)', () => {
     await expect(page.getByLabel('Nome')).toBeVisible();
     await expect(page.getByLabel('Email')).toBeVisible();
     await expect(page.getByLabel('Senha')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Registrar' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Criar conta' })).toBeVisible();
   });
 });

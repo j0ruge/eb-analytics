@@ -64,6 +64,7 @@ export function AnimatedPressable({
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       disabled={disabled}
+      accessibilityRole="button"
       style={[baseStyle, animatedStyle]}
       {...rest}
     >

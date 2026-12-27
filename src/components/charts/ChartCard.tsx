@@ -72,7 +72,7 @@ export function ChartCard({
       {status === 'success' && (
         <>
           <View style={styles.chartSlot}>{children}</View>
-          {footnote ? <Text style={styles.footnote}>{footnote}</Text> : null}
+          {footnote && count > 0 ? <Text style={styles.footnote}>{footnote}</Text> : null}
         </>
       )}
     </View>
@@ -101,6 +101,7 @@ const createStyles = (theme: Theme) =>
     },
     chartSlot: {
       minHeight: 160,
+      overflow: 'hidden',
     },
     stateSlot: {
       minHeight: 160,
@@ -121,7 +122,8 @@ const createStyles = (theme: Theme) =>
     retryButton: {
       backgroundColor: theme.colors.primary,
       paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.sm,
+      minHeight: theme.spacing.xxl,
+      justifyContent: 'center',
       borderRadius: theme.borderRadius.md,
     },
     retryText: {
@@ -131,7 +133,7 @@ const createStyles = (theme: Theme) =>
     },
     footnote: {
       ...theme.typography.caption,
-      color: theme.colors.textTertiary,
+      color: theme.colors.textSecondary,
       marginTop: theme.spacing.sm,
       textAlign: 'center',
     },

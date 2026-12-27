@@ -8,7 +8,7 @@ import { useTheme } from "../../src/hooks/useTheme";
 import { useCatalogSync } from "../../src/hooks/useCatalogSync";
 import { Theme } from "../../src/theme";
 import { AnimatedPressable } from "../../src/components/AnimatedPressable";
-import { FAB } from "../../src/components/FAB";
+import { FAB, FAB_CLEARANCE } from "../../src/components/FAB";
 import { formatCpfDisplay } from "../../src/utils/cpf";
 import { EmptyState } from "../../src/components/EmptyState";
 import { SkeletonLoader } from "../../src/components/SkeletonLoader";
@@ -130,18 +130,19 @@ const createStyles = (theme: Theme) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.surface,
     },
     listContent: {
       padding: theme.spacing.md,
+      paddingBottom: FAB_CLEARANCE,
     },
     professorItem: {
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
       padding: theme.spacing.md,
-      backgroundColor: theme.colors.surface,
-      borderRadius: theme.borderRadius.md,
+      backgroundColor: theme.colors.surfaceElevated,
+      borderRadius: theme.borderRadius.lg,
       marginBottom: theme.spacing.sm,
     },
     professorName: {

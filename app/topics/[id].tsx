@@ -274,11 +274,11 @@ const createStyles = (theme: Theme) =>
       alignItems: "center",
     },
     seriesInfo: {
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.surfaceElevated,
       padding: theme.spacing.md,
       margin: theme.spacing.md,
       marginBottom: 0,
-      borderRadius: theme.borderRadius.md,
+      borderRadius: theme.borderRadius.lg,
     },
     seriesLabel: {
       ...theme.typography.caption,
@@ -291,7 +291,7 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.primary,
     },
     card: {
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.surfaceElevated,
       padding: theme.spacing.md,
       margin: theme.spacing.md,
       borderRadius: theme.borderRadius.lg,
@@ -327,7 +327,7 @@ const createStyles = (theme: Theme) =>
       marginRight: theme.spacing.md,
       paddingHorizontal: theme.spacing.md,
       paddingVertical: theme.spacing.sm,
-      minHeight: 44,
+      minHeight: theme.spacing.xxl,
       justifyContent: "center",
     },
     textButtonLabel: {
@@ -365,7 +365,8 @@ const createStyles = (theme: Theme) =>
     },
     editButton: {
       paddingHorizontal: theme.spacing.md,
-      paddingVertical: theme.spacing.sm,
+      minHeight: theme.spacing.xxl,
+      justifyContent: "center",
       borderRadius: theme.borderRadius.md,
     },
     cancelButton: {

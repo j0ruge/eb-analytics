@@ -8,6 +8,7 @@ import {
   FlatList,
   ActivityIndicator,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "../hooks/useTheme";
 import { Theme } from "../theme";
 import { LessonTopic } from "../types/lessonTopic";
@@ -94,7 +95,7 @@ export function TopicPicker({
     return (
       <View style={styles.container}>
         <Text style={styles.label}>Lição</Text>
-        <View style={[styles.picker, styles.pickerDisabled]}>
+        <View style={styles.picker}>
           <ActivityIndicator size="small" color={theme.colors.primary} />
         </View>
       </View>
@@ -121,9 +122,10 @@ export function TopicPicker({
     <View style={styles.container}>
       <Text style={styles.label}>Lição</Text>
       <TouchableOpacity
-        style={[styles.picker, isDisabled && styles.pickerDisabled]}
+        style={styles.picker}
         onPress={() => !isDisabled && setModalVisible(true)}
         disabled={isDisabled}
+        accessibilityRole="button"
       >
         <Text style={[styles.pickerText, !selectedTopic && styles.placeholder]}>
           {selectedTopic
@@ -132,7 +134,13 @@ export function TopicPicker({
               ? "Selecione uma série primeiro"
               : placeholder}
         </Text>
-        <Text style={styles.chevron}>▼</Text>
+        {!isDisabled && (
+          <Ionicons
+            name="chevron-down"
+            size={20}
+            color={theme.colors.textSecondary}
+          />
+        )}
       </TouchableOpacity>
 
       <Modal
@@ -145,8 +153,17 @@ export function TopicPicker({
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Selecione uma Lição</Text>
-              <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <Text style={styles.closeButton}>✕</Text>
+              <TouchableOpacity
+                style={styles.closeButton}
+                onPress={() => setModalVisible(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Fechar"
+              >
+                <Ionicons
+                  name="close"
+                  size={24}
+                  color={theme.colors.textSecondary}
+                />
               </TouchableOpacity>
             </View>
 
@@ -222,10 +239,8 @@ const createStyles = (theme: Theme) =>
       borderColor: theme.colors.border,
       borderRadius: theme.borderRadius.md,
       paddingHorizontal: theme.spacing.md,
-      paddingVertical: theme.spacing.sm + 4,
-    },
-    pickerDisabled: {
-      opacity: 0.6,
+      paddingVertical: theme.spacing.sm,
+      minHeight: 56,
     },
     pickerText: {
       ...theme.typography.body,
@@ -235,18 +250,13 @@ const createStyles = (theme: Theme) =>
     placeholder: {
       color: theme.colors.textSecondary,
     },
-    chevron: {
-      ...theme.typography.caption,
-      color: theme.colors.textSecondary,
-      marginLeft: theme.spacing.sm,
-    },
     modalOverlay: {
       flex: 1,
       backgroundColor: theme.colors.overlay,
       justifyContent: "flex-end",
     },
     modalContent: {
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.surfaceElevated,
       borderTopLeftRadius: theme.borderRadius.lg,
       borderTopRightRadius: theme.borderRadius.lg,
       maxHeight: "70%",
@@ -256,7 +266,8 @@ const createStyles = (theme: Theme) =>
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
-      padding: theme.spacing.md,
+      paddingLeft: theme.spacing.md,
+      paddingVertical: theme.spacing.xs,
       borderBottomWidth: 1,
       borderBottomColor: theme.colors.border,
     },
@@ -265,9 +276,10 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.text,
     },
     closeButton: {
-      fontSize: 20,
-      color: theme.colors.textSecondary,
-      padding: theme.spacing.xs,
+      width: theme.spacing.xxl,
+      height: theme.spacing.xxl,
+      alignItems: "center",
+      justifyContent: "center",
     },
     listItem: {
       padding: theme.spacing.md,

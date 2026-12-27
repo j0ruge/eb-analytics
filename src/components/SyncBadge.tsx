@@ -48,8 +48,8 @@ const createStyles = (theme: Theme) =>
     container: {
       flexDirection: 'row',
       alignItems: 'center',
+      minHeight: theme.spacing.xxl,
       paddingHorizontal: theme.spacing.sm,
-      paddingVertical: theme.spacing.xs,
       gap: theme.spacing.xs,
     },
     badge: {

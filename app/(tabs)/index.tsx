@@ -13,10 +13,11 @@ import { useAuth } from "../../src/hooks/useAuth";
 import { Theme } from "../../src/theme";
 import { StatusFilterBar } from "../../src/components/StatusFilterBar";
 import { AnimatedPressable } from "../../src/components/AnimatedPressable";
-import { FAB } from "../../src/components/FAB";
+import { FAB, FAB_CLEARANCE } from "../../src/components/FAB";
 import { EmptyState } from "../../src/components/EmptyState";
 import { SkeletonLoader } from "../../src/components/SkeletonLoader";
 import { ErrorRetry } from "../../src/components/ErrorRetry";
+import { formatSuggestedDate } from "../../src/utils/date";
 
 const STATUS_ICONS: Record<LessonStatus, keyof typeof Ionicons.glyphMap> = {
   [LessonStatus.IN_PROGRESS]: "pencil-outline",
@@ -85,31 +86,67 @@ export default function HomeScreen() {
       onPress={() => router.push(`/lesson/${item.id}`)}
       style={styles.lessonItem}
     >
-      <View style={styles.lessonContent}>
-        <Text style={styles.lessonTitle}>
-          {item.topic_title || item.lesson_title || "Aula sem título"}
-        </Text>
-        <Text style={styles.lessonSubtitle}>
+      <View style={styles.lessonHeader}>
+        <Text style={styles.lessonMeta}>
           {item.series_code ? `${item.series_code} · ` : ""}
-          {item.date} · {item.professor_name_resolved || "Sem professor"}
+          {formatSuggestedDate(item.date)}
         </Text>
+        <View
+          style={[
+            styles.statusBadge,
+            { backgroundColor: getStatusColor(item.status) },
+          ]}
+        >
+          <Ionicons
+            name={STATUS_ICONS[item.status] || "ellipse-outline"}
+            size={12}
+            color={theme.colors.background}
+            style={styles.iconSpacer}
+          />
+          <Text style={styles.statusText}>{getStatusLabel(item.status)}</Text>
+        </View>
       </View>
-      <View
-        style={[
-          styles.statusBadge,
-          { backgroundColor: getStatusColor(item.status) },
-        ]}
-      >
-        <Ionicons
-          name={STATUS_ICONS[item.status] || "ellipse-outline"}
-          size={12}
-          color={theme.colors.background}
-          style={styles.iconSpacer}
-        />
-        <Text style={styles.statusText}>{getStatusLabel(item.status)}</Text>
-      </View>
+      <Text style={styles.lessonTitle}>
+        {item.topic_title || item.lesson_title || "Aula sem título"}
+      </Text>
+      <Text style={styles.lessonMeta}>
+        {item.professor_name_resolved || "Sem professor"}
+      </Text>
     </AnimatedPressable>
   );
+
+  function renderEmpty() {
+    if (lessons.length === 0) {
+      return (
+        <EmptyState
+          icon="book-outline"
+          title="Nenhuma aula ainda"
+          description="Crie a aula para registrar horários e presença"
+          actionLabel="Criar primeira aula"
+          onAction={() => router.push("/lesson/new")}
+        />
+      );
+    }
+    if (activeFilters.length === 0) {
+      return (
+        <EmptyState
+          icon="filter-outline"
+          title="Selecione um filtro"
+          description="Selecione um filtro para ver as aulas"
+        />
+      );
+    }
+    return (
+      <EmptyState
+        icon="book-outline"
+        title="Nenhuma aula encontrada"
+        description="Nenhuma aula com os filtros selecionados"
+        actionLabel="Ver todas as aulas"
+        actionIcon="list-outline"
+        onAction={() => setActiveFilters(Object.values(LessonStatus))}
+      />
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -126,23 +163,7 @@ export default function HomeScreen() {
           data={filteredLessons}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          ListEmptyComponent={
-            activeFilters.length === 0 ? (
-              <EmptyState
-                icon="filter-outline"
-                title="Selecione um filtro"
-                description="Selecione um filtro para ver as aulas"
-              />
-            ) : (
-              <EmptyState
-                icon="book-outline"
-                title="Nenhuma aula encontrada"
-                description="Nenhuma aula com os filtros selecionados"
-                actionLabel="Criar primeira aula"
-                onAction={() => router.push("/lesson/new")}
-              />
-            )
-          }
+          ListEmptyComponent={renderEmpty()}
           contentContainerStyle={styles.listContent}
         />
       )}
@@ -156,18 +177,16 @@ const createStyles = (theme: Theme) =>
   StyleSheet.create({
     container: {
       flex: 1,
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.surface,
     },
     listContent: {
       padding: theme.spacing.md,
+      paddingBottom: FAB_CLEARANCE,
     },
     lessonItem: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
       padding: theme.spacing.md,
-      backgroundColor: theme.colors.surface,
-      borderRadius: theme.borderRadius.md,
+      backgroundColor: theme.colors.surfaceElevated,
+      borderRadius: theme.borderRadius.lg,
       marginBottom: theme.spacing.sm,
     },
     lessonTitle: {
@@ -175,7 +194,7 @@ const createStyles = (theme: Theme) =>
       fontWeight: "bold",
       color: theme.colors.text,
     },
-    lessonSubtitle: {
+    lessonMeta: {
       ...theme.typography.bodySmall,
       color: theme.colors.textSecondary,
     },
@@ -191,8 +210,11 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.background,
       fontWeight: "bold",
     },
-    lessonContent: {
-      flex: 1,
+    lessonHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: theme.spacing.xs,
     },
     iconSpacer: {
       marginRight: 4,

@@ -1,10 +1,12 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
+import { useChartWidth } from '../../hooks/useChartWidth';
 import { useTheme } from '../../hooks/useTheme';
 import { Theme } from '../../theme';
 import { PunctualityDatum } from '../../types/dashboard';
 import { formatDayMonth } from '../../utils/date';
+import { axisMax } from '../../utils/chart';
 
 interface PunctualityChartProps {
   data: PunctualityDatum[];
@@ -22,12 +24,14 @@ export function PunctualityChart({
   onBarPress,
 }: PunctualityChartProps) {
   const { theme } = useTheme();
+  const width = useChartWidth();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
   const barData = useMemo(
     () =>
       data.map((datum) => ({
-        value: datum.minutesLate,
+        // An early start has no delay to draw; its label still says how early (-8).
+        value: Math.max(0, datum.minutesLate),
         label: formatDayMonth(datum.date),
         frontColor: colorFor(theme, datum.minutesLate),
         topLabelComponent: () => (
@@ -43,12 +47,15 @@ export function PunctualityChart({
   return (
     <View style={styles.container}>
       <BarChart
+        width={width}
+        overflowTop={20}
         data={barData}
         barWidth={22}
         spacing={18}
         initialSpacing={12}
         endSpacing={12}
-        noOfSections={4}
+        noOfSections={5}
+        maxValue={axisMax([10, ...data.map((d) => d.minutesLate)], 5)}
         yAxisTextStyle={styles.axisText}
         xAxisLabelTextStyle={styles.axisText}
         xAxisColor={theme.colors.chartAxis}
@@ -61,8 +68,6 @@ export function PunctualityChart({
           color: theme.colors.chartReferenceLine,
           dashWidth: 4,
           dashGap: 4,
-          labelText: '5 min',
-          labelTextStyle: styles.referenceLabel,
         }}
         isAnimated
         animationDuration={400}
@@ -78,10 +83,6 @@ const createStyles = (theme: Theme) =>
       paddingBottom: theme.spacing.sm,
     },
     axisText: {
-      ...theme.typography.caption,
-      color: theme.colors.chartAxis,
-    },
-    referenceLabel: {
       ...theme.typography.caption,
       color: theme.colors.chartAxis,
     },

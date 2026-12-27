@@ -173,8 +173,8 @@ export default function DashboardScreen() {
           onRetry={lateArrival.reload}
           footnote={
             lateArrival.excludedCount > 0
-              ? pluralExcluded(lateArrival.excludedCount)
-              : undefined
+              ? `Linha tracejada: 50%. ${pluralExcluded(lateArrival.excludedCount)}`
+              : 'Linha tracejada: 50%'
           }
           accessibilityLabel={lateArrivalAccessibility}
         >
@@ -215,7 +215,7 @@ export default function DashboardScreen() {
                   const values = [datum.start, datum.mid, datum.end];
                   openTooltip(curvesChartRef, datum.lessonId, [
                     formatDayMonth(datum.date),
-                    datum.topicTitle ?? 'Sem tópico',
+                    datum.topicTitle ?? 'Sem lição',
                     `${labels[pointIndex]}: ${values[pointIndex] ?? '—'}`,
                   ]);
                 }}
@@ -259,6 +259,7 @@ export default function DashboardScreen() {
           count={punctuality.data.length}
           errorMessage={punctuality.errorMessage ?? undefined}
           onRetry={punctuality.reload}
+          footnote="Linha tracejada: 5 minutos"
           accessibilityLabel={punctualityAccessibility}
         >
           {punctuality.data.length >= 2 ? (
@@ -323,7 +324,7 @@ const createStyles = (theme: Theme) =>
   StyleSheet.create({
     root: {
       flex: 1,
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.surface,
     },
     scroll: {
       flex: 1,

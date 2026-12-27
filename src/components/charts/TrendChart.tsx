@@ -1,10 +1,12 @@
 import React, { useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
+import { useChartWidth } from '../../hooks/useChartWidth';
 import { useTheme } from '../../hooks/useTheme';
 import { Theme } from '../../theme';
 import { TrendDatum } from '../../types/dashboard';
 import { formatDayMonth } from '../../utils/date';
+import { axisMax } from '../../utils/chart';
 
 interface TrendChartProps {
   data: TrendDatum[];
@@ -13,13 +15,14 @@ interface TrendChartProps {
 
 export function TrendChart({ data, onPointPress }: TrendChartProps) {
   const { theme } = useTheme();
+  const width = useChartWidth();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
   const chartData = useMemo(
     () =>
-      data.map((datum, idx) => ({
+      data.map((datum) => ({
         value: datum.attendanceEnd,
-        label: idx % 4 === 0 ? formatDayMonth(datum.date) : '',
+        label: formatDayMonth(datum.date),
         onPress: () => {
           onPointPress?.(datum);
         },
@@ -30,20 +33,24 @@ export function TrendChart({ data, onPointPress }: TrendChartProps) {
   return (
     <View style={styles.container}>
       <LineChart
+        width={width}
+        overflowTop={20}
         data={chartData}
         thickness={2}
         color={theme.colors.chartPrimary}
         dataPointsColor={theme.colors.chartPrimary}
-        dataPointsRadius={3}
+        dataPointsRadius={4}
         xAxisColor={theme.colors.chartAxis}
         yAxisColor={theme.colors.chartAxis}
         yAxisTextStyle={styles.axisText}
         xAxisLabelTextStyle={styles.axisText}
         rulesColor={theme.colors.chartGrid}
         rulesType="dashed"
-        initialSpacing={12}
-        endSpacing={12}
-        spacing={28}
+        noOfSections={4}
+        maxValue={axisMax(data.map((d) => d.attendanceEnd), 4)}
+        initialSpacing={23}
+        endSpacing={23}
+        spacing={40}
         isAnimated
         animationDuration={400}
       />

@@ -91,7 +91,7 @@ export default function RegisterScreen() {
             value={displayName}
             onChangeText={setDisplayName}
             placeholder="Seu nome"
-            placeholderTextColor={theme.colors.textTertiary}
+            placeholderTextColor={theme.colors.textSecondary}
             autoCapitalize="words"
             maxLength={100}
             accessibilityLabel="Nome"
@@ -103,8 +103,9 @@ export default function RegisterScreen() {
             value={email}
             onChangeText={setEmail}
             placeholder="seu@email.com"
-            placeholderTextColor={theme.colors.textTertiary}
+            placeholderTextColor={theme.colors.textSecondary}
             keyboardType="email-address"
+            autoComplete="email"
             autoCapitalize="none"
             autoCorrect={false}
             accessibilityLabel="Email"
@@ -116,8 +117,9 @@ export default function RegisterScreen() {
             value={password}
             onChangeText={setPassword}
             placeholder="Sua senha"
-            placeholderTextColor={theme.colors.textTertiary}
+            placeholderTextColor={theme.colors.textSecondary}
             secureTextEntry
+            autoComplete="new-password"
             accessibilityLabel="Senha"
           />
 
@@ -129,11 +131,11 @@ export default function RegisterScreen() {
             onPress={handleRegister}
             disabled={!isFormValid || loading}
             accessibilityRole="button"
-            accessibilityLabel="Registrar"
+            accessibilityLabel="Criar conta"
             accessibilityState={{ disabled: !isFormValid || loading }}
           >
             <Text style={styles.buttonText}>
-              {loading ? "Registrando..." : "Registrar"}
+              {loading ? "Criando conta..." : "Criar conta"}
             </Text>
           </AnimatedPressable>
         </View>
@@ -152,7 +154,7 @@ const createStyles = (theme: Theme) =>
       padding: theme.spacing.lg,
     },
     form: {
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.surfaceElevated,
       borderRadius: theme.borderRadius.lg,
       padding: theme.spacing.lg,
       gap: theme.spacing.sm,

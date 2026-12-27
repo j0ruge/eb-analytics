@@ -64,8 +64,9 @@ export default function LoginScreen() {
             value={email}
             onChangeText={setEmail}
             placeholder="seu@email.com"
-            placeholderTextColor={theme.colors.textTertiary}
+            placeholderTextColor={theme.colors.textSecondary}
             keyboardType="email-address"
+            autoComplete="email"
             autoCapitalize="none"
             autoCorrect={false}
             accessibilityLabel="Email"
@@ -77,8 +78,9 @@ export default function LoginScreen() {
             value={password}
             onChangeText={setPassword}
             placeholder="Sua senha"
-            placeholderTextColor={theme.colors.textTertiary}
+            placeholderTextColor={theme.colors.textSecondary}
             secureTextEntry
+            autoComplete="current-password"
             accessibilityLabel="Senha"
           />
 
@@ -113,7 +115,7 @@ const createStyles = (theme: Theme) =>
       padding: theme.spacing.lg,
     },
     form: {
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.surfaceElevated,
       borderRadius: theme.borderRadius.lg,
       padding: theme.spacing.lg,
       gap: theme.spacing.sm,

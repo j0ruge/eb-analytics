@@ -22,6 +22,7 @@ export interface ColorTokens {
   skeleton: string;
   skeletonHighlight: string;
   overlay: string;
+  switchThumb: string;
 
   // Chart tokens (009-statistics-dashboard)
   chartPrimary: string;
@@ -35,33 +36,35 @@ export interface ColorTokens {
   chartTooltipBorder: string;
 }
 
+// Every text/background pair used by the app reaches 4.5:1 (WCAG AA) in both themes.
 const LIGHT_BASE = {
-  primary: '#007AFF',
+  primary: '#0066D6',
   primaryLight: '#E5F0FF',
   background: '#FFFFFF',
   surface: '#F2F2F7',
   surfaceElevated: '#FFFFFF',
   text: '#000000',
-  textSecondary: '#8E8E93',
+  textSecondary: '#636368',
   textTertiary: '#C7C7CC',
   border: '#C6C6C8',
   borderLight: '#E5E5EA',
-  success: '#34C759',
-  danger: '#FF3B30',
-  warning: '#FF9500',
+  success: '#1E7F37',
+  danger: '#D70015',
+  warning: '#B25000',
   info: '#5856D6',
   tabBarBackground: '#FFFFFF',
   tabBarBorder: '#C6C6C8',
-  tabBarActive: '#007AFF',
-  tabBarInactive: '#8E8E93',
+  tabBarActive: '#0066D6',
+  tabBarInactive: '#636368',
   skeleton: '#E5E5EA',
   skeletonHighlight: '#F2F2F7',
   overlay: 'rgba(0,0,0,0.4)',
+  switchThumb: '#FFFFFF',
 };
 
 const DARK_BASE = {
-  primary: '#0A84FF',
-  primaryLight: '#0A3D6B',
+  primary: '#2E96FF',
+  primaryLight: '#0A2A4A',
   background: '#000000',
   surface: '#1C1C1E',
   surfaceElevated: '#2C2C2E',
@@ -71,16 +74,17 @@ const DARK_BASE = {
   border: '#38383A',
   borderLight: '#2C2C2E',
   success: '#30D158',
-  danger: '#FF453A',
+  danger: '#FF6961',
   warning: '#FF9F0A',
-  info: '#5E5CE6',
+  info: '#7D7AFF',
   tabBarBackground: '#1C1C1E',
   tabBarBorder: '#38383A',
-  tabBarActive: '#0A84FF',
-  tabBarInactive: '#636366',
+  tabBarActive: '#2E96FF',
+  tabBarInactive: '#98989D',
   skeleton: '#2C2C2E',
   skeletonHighlight: '#3A3A3C',
   overlay: 'rgba(0,0,0,0.6)',
+  switchThumb: '#FFFFFF',
 };
 
 export const lightColors: ColorTokens = {

@@ -20,7 +20,7 @@ import { formatSuggestedDate } from "../../src/utils/date";
 import { useAuth } from "../../src/hooks/useAuth";
 import { Theme } from "../../src/theme";
 import { AnimatedPressable } from "../../src/components/AnimatedPressable";
-import { FAB } from "../../src/components/FAB";
+import { FAB, FAB_CLEARANCE } from "../../src/components/FAB";
 import { EmptyState } from "../../src/components/EmptyState";
 import { ErrorRetry } from "../../src/components/ErrorRetry";
 
@@ -132,7 +132,7 @@ export default function SeriesDetailScreen() {
     if (!isCoordinator) return;
     Alert.alert(
       "Excluir Série",
-      `Deseja excluir a série "${series?.title}"? Esta ação também excluirá todos os tópicos associados.`,
+      `Deseja excluir a série "${series?.title}"? Esta ação também excluirá todas as lições associadas.`,
       [
         { text: "Cancelar", style: "cancel" },
         {
@@ -182,6 +182,7 @@ export default function SeriesDetailScreen() {
   return (
     <View style={styles.container}>
       <ScrollView
+        contentContainerStyle={{ paddingBottom: FAB_CLEARANCE }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -290,9 +291,9 @@ export default function SeriesDetailScreen() {
           {topics.length === 0 ? (
             <EmptyState
               icon="list-outline"
-              title="Nenhum tópico nesta série"
-              description="Adicione tópicos para organizar as lições"
-              actionLabel="Adicionar tópico"
+              title="Nenhuma lição nesta série"
+              description="Adicione as lições da revista"
+              actionLabel="Adicionar lição"
               onAction={() => router.push(`/topics/new?seriesId=${id}`)}
             />
           ) : (
@@ -317,7 +318,10 @@ export default function SeriesDetailScreen() {
         </View>
       </ScrollView>
 
-      <FAB onPress={() => router.push(`/topics/new?seriesId=${id}`)} />
+      <FAB
+        onPress={() => router.push(`/topics/new?seriesId=${id}`)}
+        label="Nova Lição"
+      />
     </View>
   );
 }
@@ -339,7 +343,7 @@ const createStyles = (theme: Theme) =>
       alignItems: "center",
     },
     header: {
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.surfaceElevated,
       padding: theme.spacing.md,
       margin: theme.spacing.md,
       borderRadius: theme.borderRadius.lg,
@@ -368,7 +372,7 @@ const createStyles = (theme: Theme) =>
       marginRight: theme.spacing.md,
       paddingHorizontal: theme.spacing.md,
       paddingVertical: theme.spacing.sm,
-      minHeight: 44,
+      minHeight: theme.spacing.xxl,
       justifyContent: "center",
     },
     textButtonLabel: {
@@ -403,7 +407,8 @@ const createStyles = (theme: Theme) =>
     },
     editButton: {
       paddingHorizontal: theme.spacing.md,
-      paddingVertical: theme.spacing.sm,
+      minHeight: theme.spacing.xxl,
+      justifyContent: "center",
       borderRadius: theme.borderRadius.md,
     },
     cancelButton: {
@@ -435,9 +440,9 @@ const createStyles = (theme: Theme) =>
     },
     topicCard: {
       flexDirection: "row",
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.surfaceElevated,
       padding: theme.spacing.md,
-      borderRadius: theme.borderRadius.md,
+      borderRadius: theme.borderRadius.lg,
       marginBottom: theme.spacing.sm,
     },
     topicOrder: {

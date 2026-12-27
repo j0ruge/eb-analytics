@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../hooks/useTheme';
 import { Theme } from '../theme';
 import { AnimatedPressable } from './AnimatedPressable';
@@ -17,28 +18,38 @@ export function CounterStepper({ label, value, onIncrement, onDecrement, disable
   const styles = useMemo(() => createStyles(theme), [theme]);
 
   return (
-    <View style={[styles.container, disabled && styles.disabledContainer]}>
+    <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
-      <View style={[styles.controls, disabled && styles.disabledControls]}>
-        <AnimatedPressable
-          style={[styles.button, disabled && styles.disabledButton]}
-          onPress={onDecrement}
-          disabled={disabled}
-        >
-          <Text style={styles.buttonText}>-</Text>
-        </AnimatedPressable>
+      <View style={styles.controls}>
+        {!disabled && (
+          <AnimatedPressable
+            style={styles.button}
+            onPress={onDecrement}
+            accessibilityLabel={`Diminuir ${label}`}
+          >
+            <Ionicons name="remove" size={24} color={theme.colors.background} />
+          </AnimatedPressable>
+        )}
 
         <View style={styles.valueContainer}>
-          <Text style={[styles.value, disabled && styles.disabledValue]}>{value}</Text>
+          <Text
+            style={styles.value}
+            accessibilityLabel={`${label}: ${value}`}
+            accessibilityLiveRegion="polite"
+          >
+            {value}
+          </Text>
         </View>
 
-        <AnimatedPressable
-          style={[styles.button, disabled && styles.disabledButton]}
-          onPress={onIncrement}
-          disabled={disabled}
-        >
-          <Text style={styles.buttonText}>+</Text>
-        </AnimatedPressable>
+        {!disabled && (
+          <AnimatedPressable
+            style={styles.button}
+            onPress={onIncrement}
+            accessibilityLabel={`Aumentar ${label}`}
+          >
+            <Ionicons name="add" size={24} color={theme.colors.background} />
+          </AnimatedPressable>
+        )}
       </View>
     </View>
   );
@@ -47,9 +58,6 @@ export function CounterStepper({ label, value, onIncrement, onDecrement, disable
 const createStyles = (theme: Theme) => StyleSheet.create({
   container: {
     marginVertical: theme.spacing.sm,
-  },
-  disabledContainer: {
-    opacity: 0.7,
   },
   label: {
     ...theme.typography.label,
@@ -62,25 +70,15 @@ const createStyles = (theme: Theme) => StyleSheet.create({
     backgroundColor: theme.colors.surface,
     borderRadius: theme.borderRadius.md,
     padding: theme.spacing.xs,
-  },
-  disabledControls: {
-    backgroundColor: theme.colors.borderLight,
+    minHeight: theme.spacing.xxl,
   },
   button: {
-    width: 44,
-    height: 44,
+    width: theme.spacing.xxl,
+    height: theme.spacing.xxl,
     backgroundColor: theme.colors.primary,
     borderRadius: theme.borderRadius.sm,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  disabledButton: {
-    backgroundColor: theme.colors.textSecondary,
-  },
-  buttonText: {
-    color: theme.colors.background,
-    fontSize: 24,
-    fontWeight: 'bold',
   },
   valueContainer: {
     flex: 1,
@@ -90,8 +88,5 @@ const createStyles = (theme: Theme) => StyleSheet.create({
   value: {
     ...theme.typography.h3,
     color: theme.colors.text,
-  },
-  disabledValue: {
-    color: theme.colors.textSecondary,
   },
 });

@@ -161,7 +161,7 @@ export default function EditProfessorScreen() {
     >
       <View style={styles.form}>
         <View style={styles.labelRow}>
-          <Ionicons name="person-outline" size={16} color={theme.colors.textSecondary} />
+          <Ionicons name="person-outline" size={16} color={theme.colors.text} />
           <Text style={styles.label}>Nome Completo *</Text>
         </View>
         <TextInput
@@ -175,7 +175,7 @@ export default function EditProfessorScreen() {
         />
 
         <View style={styles.labelRow}>
-          <Ionicons name="card-outline" size={16} color={theme.colors.textSecondary} />
+          <Ionicons name="card-outline" size={16} color={theme.colors.text} />
           <Text style={styles.label}>CPF (recomendado, evita cadastro repetido)</Text>
         </View>
         <TextInput
@@ -220,11 +220,11 @@ export default function EditProfessorScreen() {
 const createStyles = (theme: Theme) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.surface,
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: theme.colors.surface,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -240,10 +240,10 @@ const createStyles = (theme: Theme) => StyleSheet.create({
   },
   label: {
     ...theme.typography.label,
-    color: theme.colors.textSecondary,
+    color: theme.colors.text,
   },
   input: {
-    backgroundColor: theme.colors.surface,
+    backgroundColor: theme.colors.background,
     borderRadius: theme.borderRadius.md,
     padding: theme.spacing.md,
     ...theme.typography.body,
@@ -259,7 +259,7 @@ const createStyles = (theme: Theme) => StyleSheet.create({
     marginTop: theme.spacing.xl,
   },
   buttonDisabled: {
-    backgroundColor: theme.colors.textSecondary,
+    opacity: 0.6,
   },
   buttonText: {
     ...theme.typography.body,
@@ -267,15 +267,16 @@ const createStyles = (theme: Theme) => StyleSheet.create({
     fontWeight: "bold",
   },
   deleteButton: {
-    backgroundColor: theme.colors.danger,
+    borderWidth: 1,
+    borderColor: theme.colors.danger,
     padding: theme.spacing.md,
     borderRadius: theme.borderRadius.md,
     alignItems: "center",
-    marginTop: theme.spacing.md,
+    marginTop: theme.spacing.lg,
   },
   deleteButtonText: {
     ...theme.typography.body,
-    color: theme.colors.background,
+    color: theme.colors.danger,
     fontWeight: "bold",
   },
 });
