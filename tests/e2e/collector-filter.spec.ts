@@ -40,12 +40,14 @@ test.describe('Spec 006 — Home filtered by collector', () => {
       await primeCompletedLesson(page, { collector_user_id, status: 'COMPLETED' });
     }
 
-    const exported = await page.evaluate(async () => {
+    const exported = await page.evaluate(async (user) => {
       const h = (window as unknown as {
-        __e2e: { exportService: { __buildEnvelopeForTest: () => Promise<{ collections: unknown[] }> } };
+        __e2e: {
+          exportService: { __buildEnvelopeForTest: (u: typeof user) => Promise<{ collections: unknown[] }> };
+        };
       }).__e2e;
-      return (await h.exportService.__buildEnvelopeForTest()).collections.length;
-    });
+      return (await h.exportService.__buildEnvelopeForTest(user)).collections.length;
+    }, DEFAULT_USER);
     expect(exported).toBe(2);
 
     await page.goto('/sync');

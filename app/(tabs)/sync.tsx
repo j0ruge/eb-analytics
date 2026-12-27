@@ -91,7 +91,7 @@ export default function SyncScreen() {
     }
     setExporting(true);
     try {
-      await exportService.exportData();
+      await exportService.exportData(user);
       Alert.alert(
         "Sucesso",
         `${completedCount} aula(s) exportada(s) com sucesso!`,
