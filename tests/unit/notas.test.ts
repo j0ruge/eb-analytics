@@ -295,6 +295,25 @@ describe('montarLinhas com arquivos exportados pelo app', () => {
     expect(linhas[0].data).toMatchObject({ dist: 40, obs: '1 coletor (Paulo)' });
   });
 
+  it('fica com o arquivo exportado por último quando a aula não mudou', () => {
+    const antigo = { ...arquivo('Paulo', aula({}, { series_code: undefined })), exported_at: '2026-05-16T15:00:00.000Z' };
+    const novo = { ...arquivo('Paulo', aula()), exported_at: '2026-05-17T15:00:00.000Z' };
+
+    for (const arquivos of [[antigo, novo], [novo, antigo]]) {
+      const { linhas } = montarLinhas('', PLANILHA, arquivos);
+      expect(linhas[0].data).toMatchObject({ serie: 'Eb355', obs: '1 coletor (Paulo)' });
+    }
+  });
+
+  it('grava como texto o que a planilha leria como fórmula', () => {
+    const { linhas } = montarLinhas('', PLANILHA, [
+      arquivo('=Ana', aula({ weather: '=1+2', notes: '+1 visitante' }, { topic_title: '-Preguiça', professor_name: '+Alguém' })),
+    ]);
+
+    expect(linhas[0].data).toMatchObject({ clima: "'=1+2", tema: "'-Preguiça", professor: "'+Alguém" });
+    expect(linhas[0].data.obs).toBe('1 coletor (=Ana); +1 visitante');
+  });
+
   it('trata contagem zero e hora não marcada como não preenchidas', () => {
     const vazia = aula({
       attendance: { start: 0, mid: 28, end: 0, includes_professor: false },
@@ -331,6 +350,13 @@ describe('montarLinhas com arquivos exportados pelo app', () => {
     const { linhas } = montarLinhas('', PLANILHA, [arquivo('Paulo', aula({}, { date: '2026-04-04' }))]);
 
     expect(linhas).toEqual([]);
+  });
+
+  it.each(['2026-13-05', '2026-00-05', '2026-05-32'])('ignora a aula com data impossível (%s)', (date) => {
+    const { linhas, avisos } = montarLinhas('', PLANILHA, [arquivo('Paulo', aula({}, { date }))]);
+
+    expect(linhas).toEqual([]);
+    expect(avisos).toEqual([`aula ignorada no arquivo de Paulo, data inválida: "${date}"`]);
   });
 
   it('avisa quando não entende a data da aula', () => {

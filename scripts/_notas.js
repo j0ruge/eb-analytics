@@ -57,23 +57,30 @@ function lerMensagens(secao) {
   return mensagens.filter((m) => CAMPOS.some(([chave]) => m[chave]));
 }
 
+// The sheet is written with USER_ENTERED: without the apostrophe this text would become a formula.
+function literal(texto) {
+  return /^[=+-]/.test(texto) ? `'${texto}` : texto;
+}
+
 // Lessons from the app's export files, as if each one were a WhatsApp message.
 function lerExportacoes(exportacoes, avisar) {
   const aulas = new Map();
-  for (const { collector, collections } of exportacoes) {
+  const doMaisAntigo = [...exportacoes].sort((a, b) => (a.exported_at < b.exported_at ? -1 : 1));
+  for (const { collector, collections } of doMaisAntigo) {
     if (!Array.isArray(collections)) throw new Error('O JSON não é um arquivo exportado pelo app');
     const coletor = collector?.display_name || 'sem nome';
     for (const aula of collections) {
-      // Every export carries the whole history, so a lesson can come twice: keep the newest.
+      // Every export carries the whole history, so a lesson can come twice: keep the newest edit,
+      // and for the same edit the last file, which may come from a newer app version.
       const outra = aulas.get(aula.id);
-      if (!outra || aula.client_updated_at > outra.aula.client_updated_at) aulas.set(aula.id, { aula, coletor });
+      if (!outra || aula.client_updated_at >= outra.aula.client_updated_at) aulas.set(aula.id, { aula, coletor });
     }
   }
 
   const lidas = [];
   for (const { aula, coletor } of aulas.values()) {
     const { date, series_code, topic_title, professor_name } = aula.lesson_instance;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date)) {
       avisar(`aula ignorada no arquivo de ${coletor}, data inválida: "${date}"`);
       continue;
     }
@@ -203,13 +210,15 @@ function consolidar(chave, mensagens, professores, avisar) {
   const faltam = [['serie', 'série'], ['tema', 'tema'], ['professor', 'professor']].filter(([campo]) => !licao[campo]);
   if (faltam.length > 0) avisar(`sem ${faltam.map(([, nome]) => nome).join(', ')}`);
   return {
-    ...licao,
+    serie: licao.serie,
+    tema: literal(licao.tema),
+    professor: literal(licao.professor),
     data: dataDaPlanilha(chave),
     horaIni: formatarHora(mediana(validos(inicios))),
     ...presenca,
     dist: participantes.length ? Math.max(...participantes) : '',
     horaFim: formatarHora(mediana(validos(fins))),
-    clima: unicos(textos('clima')).join(' / '),
+    clima: literal(unicos(textos('clima')).join(' / ')),
     obs: [...obs, ...mensagens.flatMap((m) => m.extras)].join('; '),
   };
 }
