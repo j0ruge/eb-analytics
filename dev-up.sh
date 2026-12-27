@@ -205,7 +205,7 @@ fi
 if [[ -z "$LAN_IP" ]]; then
   # WSL em modo NAT: a rede não alcança o IP do Linux, só o do Windows (que encaminha as portas).
   if [[ "$(wslinfo --networking-mode 2>/dev/null)" == nat ]]; then
-    LAN_IP=$(powershell.exe -NoProfile -Command '(Get-NetIPConfiguration | ? IPv4DefaultGateway | select -First 1).IPv4Address.IPAddress' 2>/dev/null | tr -d '\r' || true)
+    LAN_IP=$(powershell.exe -NoProfile -Command '(Get-NetIPConfiguration | ? IPv4DefaultGateway | select -First 1).IPv4Address.IPAddress' 2>/dev/null | tr -d '\r' | head -1 || true)
     [[ -n "$LAN_IP" ]] && warn "WSL: para o celular alcançar este PC, veja \"Celular com o servidor no WSL\" em server/README.md"
   fi
   # Ordem de tentativas: Linux (ip route), macOS (ipconfig), fallback (hostname -I).
