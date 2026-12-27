@@ -305,6 +305,14 @@ describe('montarLinhas com arquivos exportados pelo app', () => {
     }
   });
 
+  it('tira os espaços que sobram nas pontas dos textos', () => {
+    const { linhas } = montarLinhas('', PLANILHA, [
+      arquivo('Paulo', aula({ weather: '31, nublado ' }, { topic_title: ' Preguiça ', professor_name: 'Alex Tolomei ' })),
+    ]);
+
+    expect(linhas[0].data).toMatchObject({ clima: '31, nublado', tema: 'Preguiça', professor: 'Alex Tolomei' });
+  });
+
   it('grava como texto o que a planilha leria como fórmula', () => {
     const { linhas } = montarLinhas('', PLANILHA, [
       arquivo('=Ana', aula({ weather: '=1+2', notes: '+1 visitante' }, { topic_title: '-Preguiça', professor_name: '+Alguém' })),

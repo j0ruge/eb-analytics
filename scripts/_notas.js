@@ -157,7 +157,7 @@ const maisLongo = (textos) => textos.reduce((a, b) => (b.length > a.length ? b :
 const unicos = (itens) => [...new Set(itens.filter(Boolean))];
 
 function consolidar(chave, mensagens, professores, avisar) {
-  const textos = (campo) => mensagens.map((m) => m[campo] || '');
+  const textos = (campo) => mensagens.map((m) => (m[campo] || '').trim());
   const ler = (campo, leitor) =>
     mensagens.map((m) => {
       if (!m[campo]) return null;
