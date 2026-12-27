@@ -11,15 +11,20 @@ import { enqueueCatalogPush } from './catalogPushQueue';
 // silently rewritten through `Partial<Professor>`.
 const PROFESSOR_PATCHABLE_COLUMNS: readonly (keyof Professor)[] = ['doc_id', 'name'];
 
+// CPF is optional; when filled it must be valid.
+function _parseCpf(value: string | null): string | null {
+  if (!value?.trim()) return null;
+  if (!validateCpf(value)) {
+    throw new Error('CPF inválido');
+  }
+  return normalizeCpf(value);
+}
+
 export const professorService = {
-  async createProfessor(data: { doc_id: string; name: string }): Promise<Professor> {
+  async createProfessor(data: { doc_id: string | null; name: string }): Promise<Professor> {
     const db = await getDatabase();
 
-    if (!validateCpf(data.doc_id)) {
-      throw new Error('CPF inválido');
-    }
-
-    const cleanDocId = normalizeCpf(data.doc_id);
+    const cleanDocId = _parseCpf(data.doc_id);
 
     const newProfessor: Professor = {
       id: uuidv4(),
@@ -31,12 +36,14 @@ export const professorService = {
     // Atomic: uniqueness check + insert in one transaction so two concurrent
     // creates with the same CPF can't both pass the check.
     await db.withTransactionAsync(async () => {
-      const existing = await db.getFirstAsync<Professor>(
-        'SELECT * FROM professors WHERE doc_id = ?',
-        [cleanDocId],
-      );
-      if (existing) {
-        throw new Error('CPF já cadastrado');
+      if (cleanDocId !== null) {
+        const existing = await db.getFirstAsync<Professor>(
+          'SELECT * FROM professors WHERE doc_id = ?',
+          [cleanDocId],
+        );
+        if (existing) {
+          throw new Error('CPF já cadastrado');
+        }
       }
       await db.runAsync(
         `INSERT INTO professors (id, doc_id, name, created_at) VALUES (?, ?, ?, ?)`,
@@ -96,20 +103,15 @@ export const professorService = {
     );
     if (entries.length === 0) return;
 
-    let cleanDocId: string | null = null;
-    if (updates.doc_id !== undefined && updates.doc_id !== null) {
-      if (!validateCpf(updates.doc_id)) {
-        throw new Error('CPF inválido');
-      }
-      cleanDocId = normalizeCpf(updates.doc_id);
-    }
+    // undefined = leave as is, null = clear.
+    const cleanDocId = updates.doc_id === undefined ? undefined : _parseCpf(updates.doc_id);
 
     const trimmedName = updates.name !== undefined ? updates.name.trim() : null;
 
     // Atomic: uniqueness check + UPDATE in one tx — closes TOCTOU on rapid
     // duplicate calls (debounced autosave double-fire, network retry).
     await db.withTransactionAsync(async () => {
-      if (cleanDocId !== null) {
+      if (cleanDocId) {
         const dup = await db.getFirstAsync<Professor>(
           'SELECT * FROM professors WHERE doc_id = ? AND id != ?',
           [cleanDocId, id],
@@ -120,7 +122,7 @@ export const professorService = {
       }
       const fields: string[] = [];
       const values: unknown[] = [];
-      if (cleanDocId !== null) {
+      if (cleanDocId !== undefined) {
         fields.push('doc_id');
         values.push(cleanDocId);
       }
@@ -137,9 +139,9 @@ export const professorService = {
 
     // Push to backend (catalog write-back). Send whichever of {name, doc_id}
     // actually changed so partial updates stay partial.
-    const patchPayload: { name?: string; doc_id?: string } = {};
+    const patchPayload: { name?: string; doc_id?: string | null } = {};
     if (trimmedName !== null) patchPayload.name = trimmedName;
-    if (cleanDocId !== null) patchPayload.doc_id = cleanDocId;
+    if (cleanDocId !== undefined) patchPayload.doc_id = cleanDocId;
 
     if (Object.keys(patchPayload).length > 0) {
       const r = await apiClient.patchWithTimeout(

@@ -67,8 +67,8 @@ Todos em `scripts/` no formato CommonJS (`.js`), rodados diretamente com `node`:
 |---|---|---|
 | `scripts/google-auth.js` | Fluxo OAuth inicial (browser interativo) | ✅ só grava em `.secrets/` |
 | `scripts/sheet-read.js` | Diagnóstico — lista abas e imprime primeiras 25 linhas de cada | ✅ read-only |
-| `scripts/sheet-sync.js [notas.md]` | Lê as notas, consolida os sábados que faltam e imprime as linhas e os avisos. `--apply` escreve. | ⚠️ destrutivo com `--apply` |
-| `scripts/_notas.js` | Helper interno: consolidação das mensagens, testada em `tests/unit/notas.test.ts` | (não rodar direto) |
+| `scripts/sheet-sync.js [notas.md] [EBD_Export_*.json ...]` | Lê as notas e os arquivos exportados pelo app, consolida os sábados que faltam e imprime as linhas e os avisos. `--apply` escreve. | ⚠️ destrutivo com `--apply` |
+| `scripts/_notas.js` | Helper interno: consolidação das mensagens e dos arquivos do app, testada em `tests/unit/notas.test.ts` | (não rodar direto) |
 | `scripts/_google-auth-helper.js` | Helper interno — exporta `authClient()` | (não rodar direto) |
 
 ## Fluxo recorrente — adicionar novas semanas
@@ -104,6 +104,20 @@ Todos em `scripts/` no formato CommonJS (`.js`), rodados diretamente com `node`:
    Conferir que as novas linhas aparecem corretamente e que as antigas ficaram intactas.
 
 Não há commit por semana: os dados ficam nas notas e na planilha.
+
+### Coletas feitas no app
+
+Passe os arquivos exportados (**Sincronizar → exportar**, no app) junto com o comando, no dry-run e no `--apply`:
+
+```bash
+node scripts/sheet-sync.js "C:\Users\...\Downloads\EBD_Export_....json"
+```
+
+- Cada aula conta como mais um coletor do sábado, junto com os do WhatsApp, e segue as mesmas regras.
+- O arquivo traz todas as aulas do coletor. As dos sábados que já estão na planilha são ignoradas, e a mesma aula em dois arquivos conta uma vez só.
+- Contagem 0 e hora não marcada ficam em branco: no app, 0 é o valor inicial.
+- Se a mesma pessoa mandou pelo WhatsApp **e** pelo app, ela conta duas vezes. A coluna Obs mostra o nome repetido.
+- "sem série, tema, professor" indica arquivo de uma versão antiga do app. Exporte de novo.
 
 ## Troubleshooting
 

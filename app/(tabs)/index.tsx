@@ -9,6 +9,7 @@ import {
   STATUS_LABELS,
 } from "../../src/types/lesson";
 import { useTheme } from "../../src/hooks/useTheme";
+import { useAuth } from "../../src/hooks/useAuth";
 import { Theme } from "../../src/theme";
 import { StatusFilterBar } from "../../src/components/StatusFilterBar";
 import { AnimatedPressable } from "../../src/components/AnimatedPressable";
@@ -26,6 +27,8 @@ const STATUS_ICONS: Record<LessonStatus, keyof typeof Ionicons.glyphMap> = {
 
 export default function HomeScreen() {
   const { theme } = useTheme();
+  const { user, isLoading: authLoading } = useAuth();
+  const userId = user?.id ?? null;
   const styles = useMemo(() => createStyles(theme), [theme]);
   const [lessons, setLessons] = useState<LessonWithDetails[]>([]);
   const [activeFilters, setActiveFilters] = useState<LessonStatus[]>([
@@ -39,7 +42,7 @@ export default function HomeScreen() {
     try {
       setError(false);
       setLoading(true);
-      const lessonsData = await lessonService.getAllLessonsWithDetails();
+      const lessonsData = await lessonService.getAllLessonsWithDetails(userId);
       setLessons(lessonsData);
     } catch (err) {
       console.error("Error loading lessons:", err);
@@ -47,12 +50,12 @@ export default function HomeScreen() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [userId]);
 
   useFocusEffect(
     React.useCallback(() => {
-      loadData();
-    }, [loadData]),
+      if (!authLoading) loadData();
+    }, [authLoading, loadData]),
   );
 
   const filteredLessons =

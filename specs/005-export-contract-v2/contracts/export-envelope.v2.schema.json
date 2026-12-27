@@ -156,6 +156,18 @@
         },
         "professor_name_fallback": {
           "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }]
+        },
+        "series_code": {
+          "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }],
+          "description": "Shared file only, never sent to /sync/batch. Readable value, whether it came from the catalog or from free text."
+        },
+        "topic_title": {
+          "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }],
+          "description": "Shared file only. See series_code."
+        },
+        "professor_name": {
+          "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }],
+          "description": "Shared file only. See series_code."
         }
       },
       "allOf": [

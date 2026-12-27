@@ -229,3 +229,144 @@ describe('montarLinhas', () => {
     );
   });
 });
+
+describe('montarLinhas com arquivos exportados pelo app', () => {
+  const aula = (mudancas: object = {}, instancia: object = {}) => ({
+    id: 'aula-1',
+    client_updated_at: '2026-05-16T14:05:00.000Z',
+    lesson_instance: {
+      date: '2026-05-16',
+      series_code: 'EB355',
+      topic_title: 'Preguiça',
+      professor_name: 'Alex Tolomei',
+      ...instancia,
+    },
+    times: { expected_start: '10:00', expected_end: '11:00', real_start: '10:07', real_end: '11:03' },
+    attendance: { start: 22, mid: 28, end: 25, includes_professor: false },
+    unique_participants: 31,
+    weather: 'Ensolarado',
+    notes: null,
+    ...mudancas,
+  });
+  const arquivo = (nome: string | null, ...collections: object[]) => ({
+    schema_version: '2.0',
+    collector: nome && { user_id: 'u', display_name: nome },
+    collections,
+  });
+
+  it('monta a linha completa só com o arquivo', () => {
+    const { linhas, avisos } = montarLinhas('', PLANILHA, [arquivo('Paulo Amaral', aula())]);
+
+    expect(avisos).toEqual([]);
+    expect(linhas).toEqual([
+      {
+        kind: 'full',
+        row: 4,
+        data: {
+          serie: 'Eb355',
+          tema: 'Preguiça',
+          professor: 'Alex Tolomei',
+          data: '2026/mai./16',
+          horaIni: '10:07',
+          ini: 22,
+          meio: 28,
+          fim: 25,
+          dist: 31,
+          horaFim: '11:03',
+          clima: 'Ensolarado',
+          obs: '1 coletor (Paulo Amaral)',
+        },
+      },
+    ]);
+  });
+
+  it('junta o app e o WhatsApp no mesmo sábado', () => {
+    const notas = semana('2026/Mai/16', mensagem('Ana', { pessoasIni: '20' }));
+    const { linhas } = montarLinhas(notas, PLANILHA, [arquivo('Paulo', aula())]);
+
+    expect(linhas).toHaveLength(1);
+    expect(linhas[0].data).toMatchObject({ ini: 21, obs: '2 coletores (Ana, Paulo)' });
+  });
+
+  it('conta uma vez só a aula que veio em dois arquivos, com a versão mais nova', () => {
+    const nova = aula({ client_updated_at: '2026-05-17T10:00:00.000Z', unique_participants: 40 });
+    const { linhas } = montarLinhas('', PLANILHA, [arquivo('Paulo', nova), arquivo('Paulo', aula())]);
+
+    expect(linhas[0].data).toMatchObject({ dist: 40, obs: '1 coletor (Paulo)' });
+  });
+
+  it('fica com o arquivo exportado por último quando a aula não mudou', () => {
+    const antigo = { ...arquivo('Paulo', aula({}, { series_code: undefined })), exported_at: '2026-05-16T15:00:00.000Z' };
+    const novo = { ...arquivo('Paulo', aula()), exported_at: '2026-05-17T15:00:00.000Z' };
+
+    for (const arquivos of [[antigo, novo], [novo, antigo]]) {
+      const { linhas } = montarLinhas('', PLANILHA, arquivos);
+      expect(linhas[0].data).toMatchObject({ serie: 'Eb355', obs: '1 coletor (Paulo)' });
+    }
+  });
+
+  it('grava como texto o que a planilha leria como fórmula', () => {
+    const { linhas } = montarLinhas('', PLANILHA, [
+      arquivo('=Ana', aula({ weather: '=1+2', notes: '+1 visitante' }, { topic_title: '-Preguiça', professor_name: '+Alguém' })),
+    ]);
+
+    expect(linhas[0].data).toMatchObject({ clima: "'=1+2", tema: "'-Preguiça", professor: "'+Alguém" });
+    expect(linhas[0].data.obs).toBe('1 coletor (=Ana); +1 visitante');
+  });
+
+  it('trata contagem zero e hora não marcada como não preenchidas', () => {
+    const vazia = aula({
+      attendance: { start: 0, mid: 28, end: 0, includes_professor: false },
+      times: { expected_start: '10:00', expected_end: '11:00', real_start: null, real_end: null },
+      unique_participants: 0,
+    });
+    const { linhas } = montarLinhas('', PLANILHA, [arquivo('Paulo', vazia)]);
+
+    expect(linhas[0].data).toMatchObject({ ini: '', meio: 28, fim: '', dist: '', horaIni: '', horaFim: '' });
+  });
+
+  it('leva para Obs quem contou o professor e a anotação, sem confundi-la com um campo', () => {
+    const anotada = aula({
+      attendance: { start: 22, mid: 28, end: 25, includes_professor: true },
+      notes: 'Tema: trocado na hora\n## fim',
+    });
+    const { linhas } = montarLinhas('', PLANILHA, [arquivo(null, anotada)]);
+
+    expect(linhas[0].data).toMatchObject({
+      tema: 'Preguiça',
+      ini: 22,
+      obs: '1 coletor (sem nome); sem nome contando com professor; Tema: trocado na hora ## fim',
+    });
+  });
+
+  it('avisa quando faltam série, tema ou professor, como nos arquivos de versões antigas do app', () => {
+    const antiga = aula({}, { series_code: undefined, topic_title: undefined, professor_name: undefined });
+    const { avisos } = montarLinhas('', PLANILHA, [arquivo('Paulo', antiga)]);
+
+    expect(avisos).toEqual(['2026/mai./16: sem série, tema, professor']);
+  });
+
+  it('não repete sábado que já está na planilha', () => {
+    const { linhas } = montarLinhas('', PLANILHA, [arquivo('Paulo', aula({}, { date: '2026-04-04' }))]);
+
+    expect(linhas).toEqual([]);
+  });
+
+  it.each(['2026-13-05', '2026-00-05', '2026-05-32'])('ignora a aula com data impossível (%s)', (date) => {
+    const { linhas, avisos } = montarLinhas('', PLANILHA, [arquivo('Paulo', aula({}, { date }))]);
+
+    expect(linhas).toEqual([]);
+    expect(avisos).toEqual([`aula ignorada no arquivo de Paulo, data inválida: "${date}"`]);
+  });
+
+  it('avisa quando não entende a data da aula', () => {
+    const { linhas, avisos } = montarLinhas('', PLANILHA, [arquivo('Paulo', aula({}, { date: 'ontem' }))]);
+
+    expect(linhas).toEqual([]);
+    expect(avisos).toEqual(['aula ignorada no arquivo de Paulo, data inválida: "ontem"']);
+  });
+
+  it('recusa um JSON que não veio do app', () => {
+    expect(() => montarLinhas('', PLANILHA, [{ qualquer: 1 }])).toThrow('não é um arquivo exportado pelo app');
+  });
+});

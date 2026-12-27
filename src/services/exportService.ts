@@ -3,7 +3,7 @@ import { isAvailableAsync, shareAsync } from 'expo-sharing';
 import Constants from 'expo-constants';
 import { lessonService } from './lessonService';
 import { getDeviceId } from './deviceIdService';
-import { authService } from './authService';
+import { User } from '../types/auth';
 import { LessonStatus, LessonWithDetails } from '../types/lesson';
 import { toIsoDateForWire } from '../utils/date';
 
@@ -26,6 +26,10 @@ interface LessonInstanceRef {
   topic_title_fallback: string | null;
   professor_id: string | null;
   professor_name_fallback: string | null;
+  // Shared file only (005 FR-009b); never sent to /sync/batch.
+  series_code?: string | null;
+  topic_title?: string | null;
+  professor_name?: string | null;
 }
 
 interface TimesBlock {
@@ -151,19 +155,36 @@ export function buildCollection(row: LessonWithDetails): CollectionSubmission {
   };
 }
 
+// Whoever reads the shared file has no catalog to resolve the ids.
+function buildFileCollection(row: LessonWithDetails): CollectionSubmission {
+  const collection = buildCollection(row);
+  return {
+    ...collection,
+    lesson_instance: {
+      ...collection.lesson_instance,
+      series_code: emptyToNull(row.series_code ?? row.series_name),
+      topic_title: emptyToNull(row.topic_title ?? row.lesson_title),
+      professor_name: emptyToNull(row.professor_name_resolved ?? row.professor_name),
+    },
+  };
+}
+
 // Internal: assemble the envelope. Exported for unit tests via
 // `__buildEnvelopeForTest` so the test does not have to stub expo-sharing.
-async function buildEnvelope(): Promise<ExportEnvelopeV2> {
-  const allLessons = await lessonService.getAllLessonsWithDetails();
+// Takes the user from the screen, not from the stored session: an expired JWT clears the
+// session while the screen still counts that user's lessons.
+async function buildEnvelope(
+  user: Pick<User, 'id' | 'display_name'> | null,
+): Promise<ExportEnvelopeV2> {
+  const allLessons = await lessonService.getAllLessonsWithDetails(user?.id ?? null);
   const completed = allLessons.filter((l) => l.status === LessonStatus.COMPLETED);
 
   if (completed.length === 0) {
     throw new Error('Não há aulas finalizadas para exportar.');
   }
 
-  const session = await authService.getSession();
-  const collector: CollectorInfo | null = session
-    ? { user_id: session.user.id, display_name: session.user.display_name }
+  const collector: CollectorInfo | null = user
+    ? { user_id: user.id, display_name: user.display_name }
     : null;
 
   const envelope: ExportEnvelopeV2 = {
@@ -174,16 +195,16 @@ async function buildEnvelope(): Promise<ExportEnvelopeV2> {
     },
     collector,
     exported_at: new Date().toISOString(),
-    collections: completed.map(buildCollection),
+    collections: completed.map(buildFileCollection),
   };
 
   return envelope;
 }
 
 export const exportService = {
-  async exportData(): Promise<boolean> {
+  async exportData(user: User | null): Promise<boolean> {
     try {
-      const envelope = await buildEnvelope();
+      const envelope = await buildEnvelope(user);
 
       const ts = new Date().toISOString().replace(/[:.]/g, '-').split('Z')[0];
       const fileName = `EBD_Export_${ts}.json`;

@@ -1,9 +1,8 @@
 import { LessonStatus, LessonWithDetails } from '../../src/types/lesson';
 import { SyncStatus } from '../../src/types/sync';
 
-import { exportService } from '../../src/services/exportService';
+import { buildCollection, exportService } from '../../src/services/exportService';
 import { lessonService } from '../../src/services/lessonService';
-import { authService } from '../../src/services/authService';
 import { __resetDeviceIdCache } from '../../src/services/deviceIdService';
 
 jest.mock('expo-sqlite', () => ({
@@ -51,12 +50,6 @@ jest.mock('expo-constants', () => ({
 jest.mock('../../src/services/lessonService', () => ({
   lessonService: {
     getAllLessonsWithDetails: jest.fn(),
-  },
-}));
-
-jest.mock('../../src/services/authService', () => ({
-  authService: {
-    getSession: jest.fn().mockResolvedValue(null),
   },
 }));
 
@@ -134,7 +127,6 @@ describe('exportService v2 envelope', () => {
     for (const k of Object.keys(mockAsyncStorageMap)) delete mockAsyncStorageMap[k];
     __resetDeviceIdCache();
     (lessonService.getAllLessonsWithDetails as jest.Mock).mockReset();
-    (authService.getSession as jest.Mock).mockReset().mockResolvedValue(null);
   });
 
   // ==================================================================
@@ -144,7 +136,7 @@ describe('exportService v2 envelope', () => {
     it('builds a v2 envelope with schema_version "2.0", collector null, and client info', async () => {
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([catalogLesson]);
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest(null);
 
       expect(envelope.schema_version).toBe('2.0');
       expect(envelope.collector).toBeNull();
@@ -166,7 +158,7 @@ describe('exportService v2 envelope', () => {
         inProgressLesson,
       ]);
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest(null);
 
       expect(envelope.collections).toHaveLength(1);
       expect(envelope.collections[0].id).toBe('lesson-uuid-1');
@@ -180,7 +172,7 @@ describe('exportService v2 envelope', () => {
 
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([catalogLesson]);
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest(null);
       expect(envelope.client.app_version).toBe('unknown');
 
       expoConstants.expoConfig.version = originalVersion;
@@ -194,7 +186,7 @@ describe('exportService v2 envelope', () => {
     it('throws when zero completed lessons exist', async () => {
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([]);
 
-      await expect(exportService.__buildEnvelopeForTest()).rejects.toThrow(
+      await expect(exportService.__buildEnvelopeForTest(null)).rejects.toThrow(
         'Não há aulas finalizadas para exportar.',
       );
     });
@@ -206,7 +198,7 @@ describe('exportService v2 envelope', () => {
       };
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([draft]);
 
-      await expect(exportService.__buildEnvelopeForTest()).rejects.toThrow(/Não há aulas finalizadas/);
+      await expect(exportService.__buildEnvelopeForTest(null)).rejects.toThrow(/Não há aulas finalizadas/);
     });
   });
 
@@ -217,8 +209,8 @@ describe('exportService v2 envelope', () => {
     it('re-exporting the same completed lesson twice produces identical collection ids and timestamps', async () => {
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([catalogLesson]);
 
-      const first = await exportService.__buildEnvelopeForTest();
-      const second = await exportService.__buildEnvelopeForTest();
+      const first = await exportService.__buildEnvelopeForTest(null);
+      const second = await exportService.__buildEnvelopeForTest(null);
 
       expect(first.collections[0].id).toBe(second.collections[0].id);
       expect(first.collections[0].client_created_at).toBe(second.collections[0].client_created_at);
@@ -228,8 +220,8 @@ describe('exportService v2 envelope', () => {
     it('device_id is persisted across calls (AsyncStorage cache hit)', async () => {
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([catalogLesson]);
 
-      const first = await exportService.__buildEnvelopeForTest();
-      const second = await exportService.__buildEnvelopeForTest();
+      const first = await exportService.__buildEnvelopeForTest(null);
+      const second = await exportService.__buildEnvelopeForTest(null);
 
       expect(first.client.device_id).toBe(second.client.device_id);
       // Verify AsyncStorage was written on first call
@@ -244,7 +236,7 @@ describe('exportService v2 envelope', () => {
     it('catalog professor path: professor_id set, professor_name_fallback null', async () => {
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([catalogLesson]);
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest(null);
       const inst = envelope.collections[0].lesson_instance;
 
       expect(inst.professor_id).toBe('prof-uuid');
@@ -254,7 +246,7 @@ describe('exportService v2 envelope', () => {
     it('free-text professor path: professor_id null, professor_name_fallback populated', async () => {
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([freeTextLesson]);
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest(null);
       const inst = envelope.collections[0].lesson_instance;
 
       expect(inst.professor_id).toBeNull();
@@ -264,7 +256,7 @@ describe('exportService v2 envelope', () => {
     it('catalog topic path: topic_id + series_id resolved via JOIN, both fallbacks null', async () => {
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([catalogLesson]);
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest(null);
       const inst = envelope.collections[0].lesson_instance;
 
       expect(inst.topic_id).toBe('topic-uuid');
@@ -276,7 +268,7 @@ describe('exportService v2 envelope', () => {
     it('free-text topic path: topic_id and series_id null, both fallbacks populated from legacy columns', async () => {
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([freeTextLesson]);
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest(null);
       const inst = envelope.collections[0].lesson_instance;
 
       expect(inst.topic_id).toBeNull();
@@ -293,7 +285,7 @@ describe('exportService v2 envelope', () => {
     it('weather and notes are emitted verbatim when populated', async () => {
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([catalogLesson]);
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest(null);
       const col = envelope.collections[0];
 
       expect(col.weather).toBe('Ensolarado 28°C');
@@ -308,7 +300,7 @@ describe('exportService v2 envelope', () => {
       };
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([lessonWithEmpty]);
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest(null);
       const col = envelope.collections[0];
 
       expect(col.weather).toBeNull();
@@ -318,7 +310,7 @@ describe('exportService v2 envelope', () => {
     it('every v1 field maps into v2 without information loss', async () => {
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([catalogLesson]);
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest(null);
       const col = envelope.collections[0];
 
       expect(col.id).toBe(catalogLesson.id);
@@ -349,7 +341,7 @@ describe('exportService v2 envelope', () => {
       };
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([lessonWithInclude]);
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest(null);
       expect(envelope.collections[0].attendance.includes_professor).toBe(true);
     });
 
@@ -360,7 +352,7 @@ describe('exportService v2 envelope', () => {
       };
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([lessonWithExclude]);
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest(null);
       expect(envelope.collections[0].attendance.includes_professor).toBe(false);
     });
   });
@@ -379,14 +371,14 @@ describe('exportService v2 envelope', () => {
       };
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([lessonInPtBr]);
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest(null);
       expect(envelope.collections[0].lesson_instance.date).toBe('2026-05-09');
     });
 
     it('passes ISO date through unchanged', async () => {
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([catalogLesson]);
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest(null);
       expect(envelope.collections[0].lesson_instance.date).toBe('2026-04-11');
     });
 
@@ -397,8 +389,43 @@ describe('exportService v2 envelope', () => {
       };
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([garbage]);
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest(null);
       expect(envelope.collections[0].lesson_instance.date).toBe('not-a-date');
+    });
+  });
+
+  // ==================================================================
+  // Readable names: the file is read without the catalog
+  // ==================================================================
+  describe('readable names in the shared file', () => {
+    it('catalog lesson carries series code, topic title and professor name next to the ids', async () => {
+      (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([catalogLesson]);
+
+      const envelope = await exportService.__buildEnvelopeForTest(null);
+      expect(envelope.collections[0].lesson_instance).toMatchObject({
+        topic_id: 'topic-uuid',
+        topic_title_fallback: null,
+        series_code: 'Eb356',
+        topic_title: 'Inveja',
+        professor_name: 'Alex Tolomei',
+      });
+    });
+
+    it('free-text lesson carries the typed text', async () => {
+      (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([
+        { ...freeTextLesson, series_code: null, topic_title: null },
+      ]);
+
+      const envelope = await exportService.__buildEnvelopeForTest(null);
+      expect(envelope.collections[0].lesson_instance).toMatchObject({
+        series_code: 'Eb356',
+        topic_title: 'A Graça',
+        professor_name: 'Jefferson Pedro',
+      });
+    });
+
+    it('the body sent to the server does not change', () => {
+      expect(buildCollection(catalogLesson).lesson_instance).not.toHaveProperty('professor_name');
     });
   });
 
@@ -408,31 +435,24 @@ describe('exportService v2 envelope', () => {
   describe('collector identity', () => {
     it('collector is null when no user is logged in', async () => {
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([catalogLesson]);
-      (authService.getSession as jest.Mock).mockResolvedValue(null);
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest(null);
       expect(envelope.collector).toBeNull();
+      expect(lessonService.getAllLessonsWithDetails).toHaveBeenCalledWith(null);
     });
 
     it('collector includes user_id and display_name when logged in', async () => {
       (lessonService.getAllLessonsWithDetails as jest.Mock).mockResolvedValue([catalogLesson]);
-      (authService.getSession as jest.Mock).mockResolvedValue({
-        jwt: 'fake-jwt',
-        user: {
-          id: 'user-uuid-1',
-          email: 'test@example.com',
-          display_name: 'Test User',
-          role: 'COLLECTOR',
-          accepted: true,
-          created_at: '2026-04-12T00:00:00.000Z',
-        },
-      });
 
-      const envelope = await exportService.__buildEnvelopeForTest();
+      const envelope = await exportService.__buildEnvelopeForTest({
+        id: 'user-uuid-1',
+        display_name: 'Test User',
+      });
       expect(envelope.collector).toEqual({
         user_id: 'user-uuid-1',
         display_name: 'Test User',
       });
+      expect(lessonService.getAllLessonsWithDetails).toHaveBeenCalledWith('user-uuid-1');
     });
   });
 });

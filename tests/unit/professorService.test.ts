@@ -72,6 +72,18 @@ describe('Professor Service', () => {
       expect(enqueueCatalogPush).not.toHaveBeenCalled();
     });
 
+    it.each([null, '', '  '])('creates without CPF (%j) and sends doc_id null', async (doc_id) => {
+      const professor = await professorService.createProfessor({ doc_id, name: 'João Silva' });
+
+      expect(professor.doc_id).toBeNull();
+      expect(mockDb.getFirstAsync).not.toHaveBeenCalled();
+      expect(apiClient.postWithTimeout).toHaveBeenCalledWith(
+        '/catalog/professors',
+        { id: professor.id, name: 'João Silva', doc_id: null },
+        30_000,
+      );
+    });
+
     it('rejects invalid CPF before any DB work', async () => {
       await expect(
         professorService.createProfessor({
@@ -175,6 +187,26 @@ describe('Professor Service', () => {
         payload: { name: 'Maria' },
         lastError: 'Tempo limite atingido',
       });
+    });
+
+    it('clears the CPF locally and on the backend when the field is emptied', async () => {
+      await professorService.updateProfessor('p1', { name: 'Maria', doc_id: '' });
+
+      expect(mockDb.runAsync).toHaveBeenCalledWith(
+        'UPDATE professors SET doc_id = ?, name = ? WHERE id = ?',
+        [null, 'Maria', 'p1'],
+      );
+      expect(apiClient.patchWithTimeout).toHaveBeenCalledWith(
+        '/catalog/professors/p1',
+        { name: 'Maria', doc_id: null },
+        30_000,
+      );
+    });
+
+    it('leaves the CPF alone when only the name changes', async () => {
+      await professorService.updateProfessor('p1', { name: 'Maria' });
+
+      expect(mockDb.runAsync).toHaveBeenCalledWith('UPDATE professors SET name = ? WHERE id = ?', ['Maria', 'p1']);
     });
 
     it('PATCH propagates doc_id when CPF changes', async () => {

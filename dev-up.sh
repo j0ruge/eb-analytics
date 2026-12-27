@@ -203,8 +203,13 @@ fi
 
 # --- Resolve IP LAN pro Expo Go (se user não passou --lan-ip, tenta autodetectar) ---
 if [[ -z "$LAN_IP" ]]; then
+  # WSL em modo NAT: a rede não alcança o IP do Linux, só o do Windows (que encaminha as portas).
+  if [[ "$(wslinfo --networking-mode 2>/dev/null)" == nat ]]; then
+    LAN_IP=$(powershell.exe -NoProfile -Command '(Get-NetIPConfiguration | ? IPv4DefaultGateway | select -First 1).IPv4Address.IPAddress' 2>/dev/null | tr -d '\r' | head -1 || true)
+    [[ -n "$LAN_IP" ]] && warn "WSL: para o celular alcançar este PC, veja \"Celular com o servidor no WSL\" em server/README.md"
+  fi
   # Ordem de tentativas: Linux (ip route), macOS (ipconfig), fallback (hostname -I).
-  if command -v ip >/dev/null 2>&1; then
+  if [[ -z "$LAN_IP" ]] && command -v ip >/dev/null 2>&1; then
     LAN_IP=$(ip route get 1.1.1.1 2>/dev/null | awk '/src/ {for (i=1;i<=NF;i++) if ($i=="src") print $(i+1)}' | head -1 || true)
   fi
   if [[ -z "$LAN_IP" ]] && command -v ipconfig >/dev/null 2>&1; then

@@ -26,14 +26,14 @@ test.describe('Spec 005 — export envelope v2 payload', () => {
       collector_user_id: DEFAULT_USER.id,
     });
 
-    const envelope = await page.evaluate(async () => {
+    const envelope = await page.evaluate(async (user) => {
       const h = (window as unknown as {
         __e2e: {
-          exportService: { __buildEnvelopeForTest: () => Promise<unknown> };
+          exportService: { __buildEnvelopeForTest: (u: typeof user) => Promise<unknown> };
         };
       }).__e2e;
-      return h.exportService.__buildEnvelopeForTest();
-    });
+      return h.exportService.__buildEnvelopeForTest(user);
+    }, DEFAULT_USER);
 
     expect(envelope).toMatchObject({
       schema_version: '2.0',

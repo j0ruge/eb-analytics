@@ -206,36 +206,31 @@ curl -s -H "Authorization: Bearer $COLLECTOR_JWT" \
 
 ## Testing with the mobile app
 
-The mobile app (`/app`, `/src` at repo root) is **offline-first** and does not
-yet call this backend. The sync client is spec **008-offline-sync-client**,
-which has not been implemented. Until then, these are the practical options:
-
-### Option A — Exercise the contract manually
-
-The mobile app already emits the v2 export envelope via spec 005. Trigger an
-export from the app (saves a `.json` file), then push that file to the
-backend:
-
 ```bash
-# Copy the exported JSON from the device, then:
-curl -s -X POST http://localhost:3000/sync/batch \
-  -H 'Content-Type: application/json' \
-  -H "Authorization: Bearer $COLLECTOR_JWT" \
-  --data-binary @/path/to/exported-batch.json
+./dev-up.sh          # at the repo root: Postgres + server + Expo
 ```
 
-This validates the full round-trip: app generates the envelope → backend
-accepts it → aggregates populate. It does not exercise retry/queue/incremental
-catalog pulls (those live in spec 008).
+Open the project in Expo Go. Its version must match the app's SDK (54):
+<https://expo.dev/go?sdkVersion=54&platform=android&device=true>.
 
-### Option B — Run them separately
+### Celular com o servidor no WSL
 
-Neither side depends on the other for day-to-day work:
+Com o WSL em modo NAT, o celular só alcança o Windows. No **PowerShell como administrador**, encaminhe
+as portas da API (3000) e do Expo (8081), liberando só o IP do celular. O destino é `::1` porque o
+Windows só repassa o Expo em IPv6:
 
-- **Mobile app**: `npm start` (at repo root) — uses local SQLite.
-- **Backend**: `docker compose up -d` (in `server/`) — uses Postgres only.
+```powershell
+$pc = "<IP do Windows no Wi-Fi>"; $cel = "<IP do celular>"
+3000,8081 | % { netsh interface portproxy add v4tov6 listenaddress=$pc listenport=$_ connectaddress=::1 connectport=$_ }
+New-NetFirewallRule -DisplayName "EB Insights (celular)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 3000,8081 -RemoteAddress $cel
+```
 
-Each has its own test suite; running them together is Option A above.
+Para desfazer:
+
+```powershell
+3000,8081 | % { netsh interface portproxy delete v4tov6 listenaddress=$pc listenport=$_ }
+Remove-NetFirewallRule -DisplayName "EB Insights (celular)"
+```
 
 ## Contracts
 
