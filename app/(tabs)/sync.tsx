@@ -22,6 +22,7 @@ import { ErrorRetry } from "../../src/components/ErrorRetry";
 import { PendingSubmissionRow } from "../../src/components/PendingSubmissionRow";
 import { SyncHistoryRow } from "../../src/components/SyncHistoryRow";
 import { LessonStatus, type LessonWithDetails } from "../../src/types/lesson";
+import { SyncStatus } from "../../src/types/sync";
 
 export default function SyncScreen() {
   const { theme } = useTheme();
@@ -120,6 +121,29 @@ export default function SyncScreen() {
     [retryNow],
   );
 
+  const handleSend = useCallback(
+    async (id: string) => {
+      // Shows the row as sending, without its button, until the real status is read back.
+      setPending((rows) =>
+        rows.map((row) =>
+          row.id === id ? { ...row, sync_status: SyncStatus.SENDING } : row,
+        ),
+      );
+      try {
+        await syncService.enqueue(id);
+        await retryNow([id]);
+      } catch (err) {
+        console.error("handleSend failed:", err);
+        Alert.alert(
+          "Erro",
+          err instanceof Error ? err.message : "Falha ao enviar para a nuvem",
+        );
+      }
+      await loadAll();
+    },
+    [retryNow, loadAll],
+  );
+
   if (loading || authLoading) {
     return (
       <View style={styles.container}>
@@ -145,7 +169,11 @@ export default function SyncScreen() {
       data={pending}
       keyExtractor={(item) => item.id}
       renderItem={({ item }) => (
-        <PendingSubmissionRow lesson={item} onRetry={handleRetry} />
+        <PendingSubmissionRow
+          lesson={item}
+          onRetry={handleRetry}
+          onSend={handleSend}
+        />
       )}
       ListHeaderComponent={
         <View>

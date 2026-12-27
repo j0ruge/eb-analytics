@@ -145,6 +145,7 @@ As a logged-in Collector, I want the app to periodically check whether any of my
 - **FR-013**: When `sync_status = REJECTED`, the detail screen MUST show a red banner with the error from `sync_error` and the "Enviar pra Nuvem" button is replaced with a read-only indicator (no re-send — rejection is final for MVP).
 - **FR-014**: The Home header MUST show a discrete upload icon + badge with the count of submissions in `QUEUED | SENDING`. Tapping it navigates to `/sync`.
 - **FR-015**: A new screen `app/sync/index.tsx` (or upgrade of existing if present) lists all pending submissions with status, error messages, and a "Retry agora" action.
+- **FR-015a** (2026-12-27): `/sync` also lists the lessons that are `COMPLETED` and still `LOCAL`, with the "Enviar pra Nuvem" button of FR-010. It lists the user's own lessons and the anonymous ones on the device. They count as pending for FR-016 and FR-017, so "Tudo em dia" never shows while a finished lesson waits to be sent.
 - **FR-016**: When there are 0 pending submissions (`QUEUED | SENDING`), `/sync` MUST render:
   - A green "Tudo em dia" banner at the top, AND
   - A read-only history list of the most recent `SYNCED` items — capped at 20 rows, filtered to `synced_at >= now - 7 days` (the `synced_at` column defined in FR-004a). Each row shows topic, professor, date, and a muted "Enviado" indicator. No "Retry agora" button on these rows.

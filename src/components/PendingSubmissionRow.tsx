@@ -10,18 +10,21 @@ import type { LessonWithDetails } from '../types/lesson';
 interface PendingSubmissionRowProps {
   lesson: LessonWithDetails;
   onRetry: (id: string) => void;
+  onSend: (id: string) => void;
 }
 
 // Spec 008 FR-015 + T026 — list row for /sync.
 // Action area varies by sync_status:
+//   LOCAL    → "Enviar pra Nuvem" button (FR-015a)
 //   QUEUED   → "Tentar agora" button
 //   SENDING  → disabled spinner
 //   REJECTED → red indicator + "Tentar novamente" (recoverable after
 //              catalog write-back; e.g. fix missing professor and re-enqueue)
-export function PendingSubmissionRow({ lesson, onRetry }: PendingSubmissionRowProps) {
+export function PendingSubmissionRow({ lesson, onRetry, onSend }: PendingSubmissionRowProps) {
   const { theme } = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
 
+  const isLocal = lesson.sync_status === SyncStatus.LOCAL;
   const isQueued = lesson.sync_status === SyncStatus.QUEUED;
   const isSending = lesson.sync_status === SyncStatus.SENDING;
   const isRejected = lesson.sync_status === SyncStatus.REJECTED;
@@ -39,7 +42,7 @@ export function PendingSubmissionRow({ lesson, onRetry }: PendingSubmissionRowPr
       ]}
     >
       <View style={styles.body}>
-        <Text style={styles.title} numberOfLines={1}>
+        <Text style={styles.title} numberOfLines={2}>
           {title}
         </Text>
         <Text style={styles.subtitle}>
@@ -60,6 +63,23 @@ export function PendingSubmissionRow({ lesson, onRetry }: PendingSubmissionRowPr
       </View>
 
       <View style={styles.action}>
+        {isLocal && (
+          <AnimatedPressable
+            onPress={() => onSend(lesson.id)}
+            style={styles.retryButton}
+            accessibilityRole="button"
+            accessibilityLabel={`Enviar pra Nuvem: ${title}`}
+          >
+            <Ionicons
+              name="cloud-upload-outline"
+              size={16}
+              color={theme.colors.background}
+              accessible={false}
+            />
+            <Text style={styles.retryText}>Enviar pra Nuvem</Text>
+          </AnimatedPressable>
+        )}
+
         {isQueued && (
           <AnimatedPressable
             onPress={() => onRetry(lesson.id)}
@@ -151,6 +171,7 @@ const createStyles = (theme: Theme) =>
     retryButton: {
       flexDirection: 'row',
       alignItems: 'center',
+      minHeight: theme.spacing.xxl,
       backgroundColor: theme.colors.primary,
       paddingHorizontal: theme.spacing.sm,
       paddingVertical: theme.spacing.xs,
